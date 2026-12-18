@@ -76,6 +76,12 @@ Recreated from an Instagram reel of an AR shooter: camera passthrough with a cya
 - Blast maths: `R = 0.24 * min(innerWidth, innerHeight)` around the screen centre. For each `screenBoxes()` rectangle, `d` is the distance from the centre to the nearest point of the box; if `d <= R` the damage is `round(120 - 75 * clamp(d / R, 0, 1))` (`blastDamage`). Only the largest value is used: multiplayer sends one `{t:'hit', dmg, head:false, w:'GRENADE'}`, solo applies it to the pool. The number floats in orange.
 - Explosion visuals and feel: fireball flash, two shockwave rings, 70 debris particles (`S.blasts`, `S.debris`), a 450 ms screen shake that moves `#cam` and `#fx` with the CSS `translate` property (so it stacks on the scope's `transform: scale`), `boom()` (long low noise plus a falling sine), and `navigator.vibrate`.
 
+## Home screen app
+
+- `manifest.webmanifest` (display fullscreen, orientation landscape) plus `icons/` (192, 512, maskable 512, 180 apple-touch-icon) and the apple-mobile-web-app meta tags make the page installable. Opened from the home screen it runs with no browser bars, which matters on iPhone where Safari has no fullscreen API.
+- `#install` on the menu tells iPhone Safari users to tap Share, then Add to Home Screen; it hides when already running standalone. On Android Chrome it turns into a tap-to-install button from `beforeinstallprompt`.
+- No service worker: the game needs the network for PeerJS, MediaPipe and the model anyway.
+
 ## Constraints
 
 - The camera needs HTTPS, opened in Safari or Chrome. It is blocked inside in-app webviews (Claude, Instagram, Messages previews) and in claude.ai artifact frames, which is why this is hosted on GitHub Pages.
@@ -92,7 +98,6 @@ Use a local HTTPS server or the live Pages URL on a phone. For headless checks, 
 - AR drones to shoot in solo mode when nobody else is around (anchor them with DeviceOrientation; iOS needs `requestPermission`).
 - Tell the opponent apart from bystanders, for example by shirt colour or a printed marker.
 - More than two players: switch to a star topology with the host relaying, or use a small WebSocket server.
-- Installable PWA with a manifest (`"orientation": "landscape"`) and icons.
 - Anchor the grenade in the world (DeviceOrientation) instead of keeping it on the crosshair during the fuse.
 - Hit and kill sounds with more character, and hit markers on the crosshair.
 
