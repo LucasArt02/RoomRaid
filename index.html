@@ -8,35 +8,55 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
 <style>
-:root{--cyan:#35e0ff;--deep:#06121a;--red:#ff3b4e;--ink:#eafcff}
+/* landscape only. --gw sizes the in-hand gun from the viewport HEIGHT so it never covers much more than 40% of it */
+:root{--cyan:#35e0ff;--deep:#06121a;--red:#ff3b4e;--ink:#eafcff;--green:#22d39a;--orange:#ff9a3c;
+  --sl:max(16px,env(safe-area-inset-left));--sr:max(16px,env(safe-area-inset-right));--st:max(12px,env(safe-area-inset-top));--sb:max(12px,env(safe-area-inset-bottom));
+  --gw:min(66vh,46vw,520px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 html,body{margin:0;height:100%;background:#000;color:var(--ink);font-family:"Chakra Petch",system-ui,sans-serif;overflow:hidden;touch-action:none}
-#cam{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;filter:saturate(1.1) contrast(1.05)}
+#cam{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;filter:saturate(1.1) contrast(1.05);transition:transform .15s ease-out}
 #tint{position:fixed;inset:0;background:linear-gradient(180deg,rgba(53,224,255,.10),rgba(53,224,255,.04) 40%,rgba(0,40,60,.18));pointer-events:none}
-#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;transition:transform .15s ease-out}
 #hurt{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(255,59,78,0) 30%,rgba(255,59,78,.75) 100%);transition:opacity .35s}
 #hurt.on{opacity:1;transition:none}
+#heal{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(34,211,154,0) 35%,rgba(34,211,154,.7) 100%);transition:opacity .6s}
+#heal.on{opacity:1;transition:none}
+
+/* sniper scope: the camera view and fx canvas zoom about the centre, so the centre hit test stays valid */
+body.scoped #cam,body.scoped #fx{transform:scale(1.6)}
+#scope{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .15s;background:radial-gradient(circle at center,rgba(0,0,0,0) 0,rgba(0,0,0,0) 30vmin,rgba(0,0,0,.6) 33vmin,rgba(0,0,0,.92) 50vmin)}
+#scope:before,#scope:after{content:"";position:absolute;background:rgba(0,0,0,.7)}
+#scope:before{left:50%;top:calc(50% - 31vmin);bottom:calc(50% - 31vmin);width:1px}
+#scope:after{top:50%;left:calc(50% - 31vmin);right:calc(50% - 31vmin);height:1px}
+body.scoped #scope{opacity:1}
 
 /* HUD */
-#hud{position:fixed;inset:0;pointer-events:none;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));display:none}
+#hud{position:fixed;inset:0;pointer-events:none;display:none}
 #hud.on{display:block}
-#top{position:absolute;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;font-weight:700;letter-spacing:.04em}
+#top{position:absolute;top:var(--st);left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;font-weight:700;letter-spacing:.04em}
 .pill{background:rgba(6,18,26,.55);border:1px solid rgba(53,224,255,.35);border-radius:999px;padding:6px 14px;font-size:15px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 #pause{pointer-events:auto;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;padding:0;color:var(--ink);font:inherit;font-size:14px}
 #hp{position:absolute;left:max(18px,env(safe-area-inset-left));top:50%;transform:translateY(-50%);width:10px;height:42vh;border-radius:6px;background:rgba(6,18,26,.55);border:1px solid rgba(255,255,255,.3);overflow:hidden}
 #hpFill{position:absolute;left:0;right:0;bottom:0;height:100%;background:linear-gradient(0deg,#22d39a,#7dffcf);transition:height .2s}
 #hpNum{position:absolute;left:max(36px,calc(env(safe-area-inset-left) + 18px));top:calc(50% - 21vh - 6px);font-size:13px;font-weight:700;opacity:.85}
-#ammo{position:absolute;right:max(22px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));text-align:right;font-weight:700;text-shadow:0 1px 6px rgba(0,0,0,.6)}
-#ammo b{font-size:34px;color:var(--cyan)}#ammo span{font-size:16px;opacity:.75}
-#feed{position:absolute;right:max(18px,env(safe-area-inset-right));top:max(60px,calc(env(safe-area-inset-top) + 48px));display:flex;flex-direction:column;gap:6px;align-items:flex-end;font-size:14px;font-weight:700}
-#feed div{background:rgba(6,18,26,.6);padding:4px 10px;border-radius:6px;border-left:3px solid var(--cyan);animation:fade 3s forwards}
+#ammo{position:absolute;right:max(22px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));text-align:right;font-weight:700;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+#ammo b{font-size:clamp(26px,8vh,34px);color:var(--cyan)}#ammo span{font-size:16px;opacity:.75}
+#wName{font-size:13px;letter-spacing:.14em;opacity:.9}
+/* kill feed: top right, beside the centred pills and above the right thumb buttons */
+#feed{position:absolute;right:var(--sr);top:var(--st);max-width:calc(50vw - 130px);display:flex;flex-direction:column;gap:5px;align-items:flex-end;font-size:13px;font-weight:700;text-align:right}
+#feed div{max-width:100%;background:rgba(6,18,26,.6);padding:3px 10px;border-radius:6px;border-left:3px solid var(--cyan);animation:fade 3s forwards;white-space:nowrap;line-height:1.2}
+#feed div>*{display:block;overflow:hidden;text-overflow:ellipsis}
+#feed small{font-size:11px;color:#bfffe6}
+@media (max-width:700px){#feed{font-size:12px}#feed div{padding:3px 8px}} /* 667 wide: the longest kill line still fits beside the pills */
+#feed small:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--green);margin-right:5px;vertical-align:1px}
 @keyframes fade{0%,80%{opacity:1}100%{opacity:0}}
-#status{position:absolute;left:50%;top:22%;transform:translateX(-50%);font-size:15px;font-weight:700;background:rgba(6,18,26,.6);padding:6px 14px;border-radius:8px;opacity:0;transition:opacity .3s;white-space:nowrap}
+#status{position:absolute;left:50%;top:30%;transform:translateX(-50%);font-size:15px;font-weight:700;background:rgba(6,18,26,.6);padding:6px 14px;border-radius:8px;opacity:0;transition:opacity .3s;white-space:nowrap}
 #status.on{opacity:1}
 
 /* crosshair */
-#xh{position:fixed;left:50%;top:50%;width:46px;height:46px;transform:translate(-50%,-50%);pointer-events:none;display:none}
+#xh{position:fixed;left:50%;top:50%;width:46px;height:46px;transform:translate(-50%,-50%);pointer-events:none;display:none;transition:transform .15s}
 #xh.on{display:block}
+body.scoped #xh{transform:translate(-50%,-50%) scale(.5)}
 #xh i{position:absolute;background:#fff;box-shadow:0 0 4px rgba(0,0,0,.7);transition:background .1s,transform .1s}
 #xh i:nth-child(1){left:22px;top:0;width:2px;height:14px}
 #xh i:nth-child(2){left:22px;bottom:0;width:2px;height:14px}
@@ -47,38 +67,134 @@ html,body{margin:0;height:100%;background:#000;color:var(--ink);font-family:"Cha
 #xh.fire i:nth-child(1){transform:translateY(-5px)}#xh.fire i:nth-child(2){transform:translateY(5px)}
 #xh.fire i:nth-child(3){transform:translateX(-5px)}#xh.fire i:nth-child(4){transform:translateX(5px)}
 
-/* gun */
-#gun{position:fixed;right:-2vw;bottom:-4vh;width:min(44vw,440px);pointer-events:none;transform-origin:80% 90%;display:none;filter:drop-shadow(0 10px 18px rgba(0,0,0,.5))}
-#gun.on{display:block;animation:sway 3.2s ease-in-out infinite}
-#gun.kick{animation:kick .09s ease-out}
+/* gun: #gun is the positioned wrapper (reload, swap, scope moves), #gunSvg sways and kicks */
+#gun{position:fixed;right:-2vw;bottom:-4vh;width:var(--gw);pointer-events:none;transform-origin:80% 90%;display:none;filter:drop-shadow(0 10px 18px rgba(0,0,0,.5));transition:transform .2s ease-in}
+#gun.on{display:block}
+#gunSvg{display:block;width:100%;height:auto;transform-origin:80% 90%;animation:sway 3.2s ease-in-out infinite}
+#gun.heavy #gunSvg{animation:swayH 2.6s ease-in-out infinite}
+#gun #gunSvg.kick{animation:kick var(--kd,.09s) ease-out}
 @keyframes sway{50%{transform:translate(-4px,4px) rotate(-.6deg)}}
-@keyframes kick{0%{transform:translate(10px,14px) rotate(1.8deg)}100%{transform:none}}
+@keyframes swayH{25%{transform:translate(-10px,7px) rotate(-1.5deg)}75%{transform:translate(7px,10px) rotate(.9deg)}}
+@keyframes kick{0%{transform:translate(calc(10px * var(--k,1)),calc(14px * var(--k,1))) rotate(calc(1.8deg * var(--k,1)))}100%{transform:none}}
 #gun.reload{transform:translateY(30%) rotate(14deg);transition:transform .25s}
+#gun.swap{transform:translateY(80%) rotate(22deg)}
+#gun.ads{transform:translateY(90%) rotate(6deg);transition:transform .12s}
+#gun.k3{visibility:hidden} /* the 3D viewmodel is drawing this weapon */
+/* 3D viewmodel: full screen WebGL canvas, the gun is posed bottom right. Buttons sit above it and stay tappable */
+#vm{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;display:none}
+#vm.on{display:block}
+#flash3{position:fixed;left:0;top:0;width:calc(26vh * var(--fs,1));height:calc(26vh * var(--fs,1));margin:calc(-13vh * var(--fs,1)) 0 0 calc(-13vh * var(--fs,1));pointer-events:none;opacity:0;
+  background:radial-gradient(closest-side,#fff 8%,#bff6ff 30%,rgba(53,224,255,.55) 52%,rgba(53,224,255,0))}
+#flash3:before{content:"";display:block;height:100%;background:#e9fdff;opacity:.9;clip-path:polygon(50% 49%,8% 30%,47% 45%,44% 4%,53% 45%,90% 22%,55% 51%,74% 86%,50% 56%,22% 78%)}
 
 /* controls */
 .btn{position:fixed;pointer-events:auto;border-radius:50%;border:2px solid rgba(255,255,255,.8);background:rgba(255,255,255,.12);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);color:#fff;font:700 13px "Chakra Petch",sans-serif;display:none;place-items:center}
 .btn.on{display:grid}
-#fire{width:92px;height:92px;left:max(64px,calc(env(safe-area-inset-left) + 52px));bottom:max(30px,env(safe-area-inset-bottom))}
+/* FIRE under the left thumb */
+#fire{width:clamp(76px,24vh,100px);height:clamp(76px,24vh,100px);left:max(64px,calc(env(safe-area-inset-left) + 52px));bottom:max(26px,calc(env(safe-area-inset-bottom) + 10px))}
 #fire.down{background:rgba(255,59,78,.4);border-color:var(--red)}
-#rel{width:54px;height:54px;right:max(24px,env(safe-area-inset-right));top:50%;font-size:10px}
+/* right thumb column: grenade, swap, reload. Its bottom sits 28% down into the gun box, where the art is empty space above the stock */
+#rcol{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:calc(var(--gw) * .504 - 4vh);display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}
+#rcol .btn{position:relative}
+#rel{width:52px;height:52px;font-size:10px}
+#swap{min-width:96px;height:44px;border-radius:14px;padding:0 12px;font-size:9px;line-height:1.15;align-content:center;gap:1px}
+#swap span{letter-spacing:.16em;opacity:.75}
+#swap b{font-size:13px;color:var(--cyan);letter-spacing:.04em;white-space:nowrap}
+#nade{width:56px;height:56px;padding:0;border-color:rgba(255,154,60,.9);background:rgba(255,154,60,.16)}
+#nade svg{width:30px;height:30px;display:block}
+#nade b{position:absolute;right:-6px;top:-6px;min-width:22px;height:22px;border-radius:11px;padding:0 5px;display:grid;place-items:center;background:var(--orange);color:var(--deep);font-size:13px;line-height:1}
+#nade.empty{opacity:.38;filter:grayscale(1);border-color:rgba(255,255,255,.6);background:rgba(255,255,255,.08)}
+#nade.down{background:rgba(255,154,60,.5)}
+
+/* rotate overlay: shown in portrait above every screen, the game is landscape only */
+#rotate{position:fixed;inset:0;z-index:1000;display:none;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:24px;text-align:center;background:radial-gradient(ellipse at 50% 35%,#0d3b52 0%,var(--deep) 70%);touch-action:none}
+#rotate svg{width:84px;height:84px;overflow:visible}
+#rotate .ph{transform-origin:42px 42px;animation:turn 2.6s ease-in-out infinite}
+#rotate .arc{opacity:.7;animation:arcF 2.6s ease-in-out infinite}
+#rotate p{margin:0;font-size:20px;font-weight:700;letter-spacing:.03em;max-width:280px;line-height:1.3}
+#rotate small{font-size:13px;opacity:.6}
+@keyframes turn{0%{transform:rotate(0);opacity:0}8%,20%{transform:rotate(0);opacity:1}52%,84%{transform:rotate(-90deg);opacity:1}100%{transform:rotate(-90deg);opacity:0}}
+@keyframes arcF{0%,18%{opacity:0}35%,60%{opacity:.8}82%,100%{opacity:0}}
+@media (orientation:portrait){#rotate{display:flex}}
 
 /* menu */
-#menu,#over{position:fixed;inset:0;display:flex;align-items:safe center;justify-content:center;padding:24px;background:radial-gradient(ellipse at 70% 30%,#0d3b52 0%,var(--deep) 60%);overflow:auto}
+#menu,#over{position:fixed;inset:0;display:flex;align-items:safe center;justify-content:center;padding:var(--st) var(--sr) var(--sb) var(--sl);background:radial-gradient(ellipse at 70% 30%,#0d3b52 0%,var(--deep) 60%);overflow:auto}
 #over{display:none;background:rgba(6,18,26,.88)}
 .card{width:min(520px,100%);display:grid;gap:14px}
-h1{margin:0;font-size:clamp(40px,9vw,64px);line-height:1;letter-spacing:.02em}
-h1 em{font-style:normal;color:var(--cyan)}
+/* landscape menu: title and blurb on the left, buttons on the right */
+.menuCard{width:min(880px,100%);grid-template-columns:minmax(0,1fr) minmax(0,.95fr);gap:12px clamp(20px,4vw,52px);align-items:center}
+.mL,.mR{display:grid;gap:12px;align-content:center}
+h1{margin:0;font-size:clamp(36px,min(8vw,14vh),72px);line-height:1;letter-spacing:.02em}
+h1 em,h2 em{font-style:normal;color:var(--cyan)}
 .card p{margin:0;opacity:.8;font-size:16px;line-height:1.45}
 .row{display:flex;gap:10px;flex-wrap:wrap}
-.card button,.card input{font:700 17px "Chakra Petch",sans-serif;border-radius:12px;min-height:52px;padding:0 18px}
-.card button{flex:1;border:0;background:var(--cyan);color:var(--deep);cursor:pointer}
-.card button.ghost{background:transparent;color:var(--ink);border:2px solid rgba(53,224,255,.6)}
+.card button,.card input,.loFoot button{font:700 17px "Chakra Petch",sans-serif;border-radius:12px;min-height:52px;padding:0 18px}
+.card button,.loFoot button{flex:1;border:0;background:var(--cyan);color:var(--deep);cursor:pointer}
+.card button.ghost,.loFoot button.ghost{background:transparent;color:var(--ink);border:2px solid rgba(53,224,255,.6)}
 .card input{flex:1;min-width:0;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.2);color:#fff;text-transform:uppercase;letter-spacing:.2em}
 .card input::placeholder{letter-spacing:.05em;text-transform:none;opacity:.6}
 #code{font-size:44px;letter-spacing:.3em;color:var(--cyan);text-align:center;margin:4px 0}
 .small{font-size:13px!important;opacity:.6!important}
 #msg{min-height:20px;color:#ffd166;font-size:14px}
 .hide{display:none!important}
+@media (max-height:440px){
+  .card{gap:10px}
+  .card p{font-size:15px;line-height:1.4}
+  .card button,.card input{min-height:46px}
+  #code{font-size:38px}
+}
+
+/* loadout: 5 x 2 grid of compact cards, slots and Deploy in a side column. Fits a 667x375 phone without scrolling */
+#loadout{position:fixed;inset:0;display:none;overflow:auto;background:radial-gradient(ellipse at 30% 20%,#0d3b52 0%,var(--deep) 65%);padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+#loadout.on{display:flex;align-items:safe center;justify-content:center}
+.lo{width:100%;height:100%;min-height:300px;max-width:1240px;max-height:700px;display:grid;grid-template-columns:minmax(0,1fr) clamp(150px,22vw,250px);gap:10px}
+.loSide{display:flex;flex-direction:column;gap:8px;min-height:0;min-width:0}
+h2{margin:0;font-size:clamp(22px,7vh,34px);letter-spacing:.04em;line-height:1}
+.loHint{margin:0;opacity:.7;font-size:12px;line-height:1.3}
+.slot{display:block;width:100%;min-width:0;text-align:left;background:rgba(6,18,26,.55);border:2px solid rgba(53,224,255,.22);border-radius:12px;color:var(--ink);padding:5px 10px;font:inherit;cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.slot small{display:block;font-size:10px;letter-spacing:.16em;opacity:.65}
+.slot b{display:block;font-size:15px;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot.on{border-color:var(--cyan);box-shadow:0 0 18px rgba(53,224,255,.25)}
+#loInfo{flex:1 1 0;min-height:0;overflow:hidden;margin:0;font-size:12px;line-height:1.35;opacity:.85}
+#loInfo b{display:block;color:var(--cyan);font-size:11px;letter-spacing:.1em;margin-bottom:2px}
+#grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:8px;min-height:0}
+.wc{position:relative;min-width:0;min-height:0;overflow:hidden;text-align:left;background:rgba(6,18,26,.6);border:1px solid rgba(53,224,255,.2);border-top:3px solid var(--acc);border-radius:12px;padding:6px 8px 8px;color:var(--ink);font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:3px}
+.wc svg{flex:1 1 0;min-height:18px;width:100%;display:block}
+.wc .hand{display:none}
+.wc img.th{flex:1 1 0;min-height:18px;min-width:0;width:100%;object-fit:contain;display:block;filter:drop-shadow(0 0 5px rgba(53,224,255,.28))} /* 3D side profile thumbnail for kit guns */
+.wc h3{margin:0;font-size:12px;letter-spacing:.02em;line-height:1.15}
+.wc .k{font-size:9px;letter-spacing:.08em;opacity:.65;text-transform:uppercase;line-height:1.2}
+.wc h3,.wc .k{white-space:nowrap;overflow:hidden;text-overflow:ellipsis} /* one row each, so the cards stay even */
+.wc .d{display:none;font-size:12px;opacity:.75;line-height:1.3}
+.bar{display:grid;grid-template-columns:34px 1fr;align-items:center;gap:4px;font-size:8.5px;letter-spacing:.06em;opacity:.9;line-height:1.2}
+.bar i{display:block;height:5px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}
+.bar i:after{content:"";display:block;height:100%;width:var(--v);background:var(--acc)}
+.wc .tag{position:absolute;top:5px;right:5px;font-size:8.5px;font-weight:700;letter-spacing:.08em;padding:1px 6px;border-radius:999px;background:var(--cyan);color:var(--deep);display:none}
+.wc.p .tag,.wc.s .tag{display:block}
+.wc.s .tag{background:var(--ink)}
+.wc.p,.wc.s{border-color:var(--cyan);background:rgba(13,59,82,.72)}
+.loFoot{display:flex;gap:8px}
+.loFoot button{font:700 16px "Chakra Petch",sans-serif;border-radius:12px;min-height:44px;padding:0 12px;flex:1;border:0;background:var(--cyan);color:var(--deep);cursor:pointer}
+.loFoot button.ghost{flex:0 0 auto;background:transparent;color:var(--ink);border:2px solid rgba(53,224,255,.6)}
+/* short screens: tighter card text so names and the mode line fit on one row at 667x375 */
+@media (max-height:440px){
+  .wc{padding:6px 5px 7px}
+  .wc h3{font-size:11.5px;letter-spacing:0}
+  .wc .k{letter-spacing:.02em}
+}
+/* roomier screens (tablets, desktop) get bigger cards with the description */
+@media (min-height:540px) and (min-width:900px){
+  .wc{padding:8px 10px 10px;gap:4px}
+  .wc h3{font-size:15px}
+  .wc .k{font-size:10px}
+  .wc .d{display:block}
+  .bar{grid-template-columns:44px 1fr;font-size:10px}
+  .wc .tag{font-size:10px;padding:2px 8px;top:8px;right:8px}
+  .slot{padding:8px 12px}
+  .slot b{font-size:18px}
+  .loHint,#loInfo{font-size:14px}
+  .loFoot button{min-height:52px;font-size:17px}
+}
 </style>
 </head>
 <body>
@@ -86,39 +202,25 @@ h1 em{font-style:normal;color:var(--cyan)}
 <div id="tint"></div>
 <canvas id="fx"></canvas>
 <div id="hurt"></div>
+<div id="heal"></div>
+<div id="scope"></div>
 
-<svg id="gun" viewBox="0 0 600 420" aria-hidden="true">
+<!-- shared gradients for the in-hand gun and the loadout thumbnails (kept out of display:none so they always resolve) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
     <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9ff3ff"/><stop offset=".45" stop-color="#2ec9f0"/><stop offset="1" stop-color="#0a5f86"/></linearGradient>
     <linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a3640"/><stop offset="1" stop-color="#0c1217"/></linearGradient>
     <linearGradient id="gl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e9fdff" stop-opacity="0"/><stop offset=".5" stop-color="#e9fdff" stop-opacity=".9"/><stop offset="1" stop-color="#e9fdff" stop-opacity="0"/></linearGradient>
     <radialGradient id="mf"><stop offset="0" stop-color="#fff"/><stop offset=".3" stop-color="#bff6ff"/><stop offset="1" stop-color="#35e0ff" stop-opacity="0"/></radialGradient>
   </defs>
-  <g id="flash" opacity="0"><circle cx="128" cy="96" r="70" fill="url(#mf)"/><path d="M128 96 L40 60 L110 88 L60 30 L122 84 L118 10 L134 84 L190 40 L140 92 Z" fill="#e9fdff" opacity=".9"/></g>
-  <!-- barrel -->
-  <path d="M120 88 L300 168 L292 186 L112 106 Z" fill="url(#g2)"/>
-  <path d="M150 104 L310 176 L300 200 L140 128 Z" fill="url(#g1)"/>
-  <!-- handguard -->
-  <path d="M210 122 L380 196 L352 262 L182 186 Z" fill="url(#g1)"/>
-  <path d="M220 136 L370 202 L366 212 L216 146 Z" fill="url(#gl)" opacity=".7"/>
-  <g fill="#0c3a52" opacity=".55"><path d="M236 168 L262 180 L256 194 L230 182Z"/><path d="M272 184 L298 196 L292 210 L266 198Z"/><path d="M308 200 L334 212 L328 226 L302 214Z"/></g>
-  <!-- sight -->
-  <path d="M300 150 L360 176 L352 150 L312 132 Z" fill="url(#g2)"/>
-  <path d="M318 138 L346 150 L344 140 L322 130 Z" fill="#35e0ff"/>
-  <!-- receiver -->
-  <path d="M352 186 L520 258 L496 352 L320 274 Z" fill="url(#g1)"/>
-  <path d="M370 210 L500 266 L494 282 L364 226 Z" fill="url(#gl)" opacity=".6"/>
-  <!-- mag -->
-  <path d="M392 262 L440 282 L410 380 L360 362 Z" fill="url(#g2)"/>
-  <path d="M398 272 L430 286 L424 304 L392 290 Z" fill="#35e0ff" opacity=".7"/>
-  <!-- grip + hand -->
-  <path d="M470 312 L540 340 L560 420 L470 420 Z" fill="#1b2730"/>
-  <path d="M430 300 C470 290 540 310 590 360 L600 420 L440 420 C420 380 410 330 430 300 Z" fill="#26323b"/>
-  <path d="M440 312 C480 306 530 322 570 356" stroke="#3b4a55" stroke-width="8" fill="none" stroke-linecap="round"/>
-  <!-- off hand under handguard -->
-  <path d="M190 200 C220 180 300 210 330 250 L320 300 C280 300 210 270 180 240 Z" fill="#26323b"/>
-  <path d="M200 214 C240 210 290 232 318 262" stroke="#3b4a55" stroke-width="7" fill="none" stroke-linecap="round"/>
 </svg>
+
+<div id="gun"><svg id="gunSvg" viewBox="0 0 600 420" aria-hidden="true">
+  <g id="flash" opacity="0"><circle cx="128" cy="96" r="70" fill="url(#mf)"/><path d="M128 96 L40 60 L110 88 L60 30 L122 84 L118 10 L134 84 L190 40 L140 92 Z" fill="#e9fdff" opacity=".9"/></g>
+  <g id="gunArt"></g>
+</svg></div>
+<canvas id="vm" aria-hidden="true"></canvas>
+<div id="flash3" aria-hidden="true"></div>
 
 <div id="xh"><i></i><i></i><i></i><i></i><b></b></div>
 
@@ -127,28 +229,58 @@ h1 em{font-style:normal;color:var(--cyan)}
   <div id="hp"><div id="hpFill"></div></div><div id="hpNum">100</div>
   <div id="feed"></div>
   <div id="status"></div>
-  <div id="ammo"><b id="mag">30</b> <span>/ ∞</span></div>
+  <div id="ammo"><div id="wName">AN-94</div><b id="mag">30</b> <span id="magCap">/ 30</span></div>
 </div>
 <button class="btn" id="fire" aria-label="Fire">FIRE</button>
-<button class="btn" id="rel" aria-label="Reload">RELOAD</button>
+<div id="rcol">
+  <button class="btn empty" id="nade" aria-label="Throw grenade, 0 left"><svg viewBox="0 0 32 32" aria-hidden="true">
+    <circle cx="10" cy="7" r="4" fill="none" stroke="#eafcff" stroke-width="2"/>
+    <path d="M13 6 h7 v4 h-7 z" fill="#9fb3bf"/>
+    <path d="M20 7 q6 1 6 8 l-2 9 q-2-6-4-9 z" fill="#c7d6de"/>
+    <ellipse cx="16" cy="20" rx="8.5" ry="9.5" fill="#ff9a3c"/>
+    <ellipse cx="16" cy="20" rx="8.5" ry="9.5" fill="none" stroke="#06121a" stroke-opacity=".35" stroke-width="1.2"/>
+    <path d="M8 17 h16 M8 23 h16 M12 11.5 v17 M20 11.5 v17" stroke="#06121a" stroke-opacity=".35" stroke-width="1.4"/>
+    <ellipse cx="13" cy="16" rx="2.4" ry="3.4" fill="#fff" opacity=".45"/>
+  </svg><b id="nadeN">0</b></button>
+  <button class="btn" id="swap" aria-label="Swap weapon"><span>SWAP</span><b>MSMC</b></button>
+  <button class="btn" id="rel" aria-label="Reload">RELOAD</button>
+</div>
 
 <div id="menu">
-  <div class="card">
-    <h1>ROOM<em>RAID</em></h1>
-    <p>Your camera is the map. Aim at a real person and pull the trigger. Hold your phone sideways.</p>
-    <div id="m0">
-      <div class="row" style="margin-bottom:10px"><button id="bHost">Host a match</button></div>
-      <div class="row" style="margin-bottom:10px"><input id="joinCode" maxlength="4" placeholder="Enter code" autocomplete="off" inputmode="text"><button id="bJoin" class="ghost" style="flex:0 0 auto">Join</button></div>
-      <div class="row"><button id="bSolo" class="ghost">Solo practice</button></div>
+  <div class="card menuCard">
+    <div class="mL">
+      <h1>ROOM<em>RAID</em></h1>
+      <p>Your camera is the map. Aim at a real person and pull the trigger. Played in landscape: hold your phone sideways, fire with your left thumb, reload, swap and throw with your right.</p>
+      <p class="small">Needs camera access. First load downloads a small person-detection model.</p>
     </div>
-    <div id="m1" class="hide">
-      <p>Give this code to your opponent:</p>
-      <div id="code">----</div>
-      <p class="small">The match starts on both phones when they join.</p>
-      <div class="row"><button id="bCancel" class="ghost">Cancel</button></div>
+    <div class="mR">
+      <div id="m0">
+        <div class="row" style="margin-bottom:10px"><button id="bHost">Host a match</button></div>
+        <div class="row" style="margin-bottom:10px"><input id="joinCode" maxlength="4" placeholder="Enter code" autocomplete="off" inputmode="text"><button id="bJoin" class="ghost" style="flex:0 0 auto">Join</button></div>
+        <div class="row"><button id="bSolo" class="ghost">Solo practice</button></div>
+      </div>
+      <div id="m1" class="hide">
+        <p>Give this code to your opponent:</p>
+        <div id="code">----</div>
+        <p class="small">The match starts on both phones when they join.</p>
+        <div class="row"><button id="bLoadout" class="ghost">Change loadout</button><button id="bCancel" class="ghost">Cancel</button></div>
+      </div>
+      <div id="msg"></div>
     </div>
-    <div id="msg"></div>
-    <p class="small">Needs camera access. First load downloads a small person-detection model.</p>
+  </div>
+</div>
+
+<div id="loadout">
+  <div class="lo">
+    <div id="grid"></div>
+    <div class="loSide">
+      <h2>LOAD<em>OUT</em></h2>
+      <p class="loHint">Tap a slot, then tap a weapon.</p>
+      <button id="slotP" class="slot"><small>PRIMARY</small><b>AN-94</b></button>
+      <button id="slotS" class="slot"><small>SECONDARY</small><b>MSMC</b></button>
+      <p id="loInfo"><b id="loInfoN"></b><span id="loInfoD"></span></p>
+      <div class="loFoot"><button id="loBack" class="ghost">Back</button><button id="loGo">Deploy</button></div>
+    </div>
   </div>
 </div>
 
@@ -158,18 +290,213 @@ h1 em{font-style:normal;color:var(--cyan)}
   <div class="row"><button id="bAgain">Back to menu</button></div>
 </div></div>
 
+<div id="rotate" role="alert">
+  <svg viewBox="0 0 84 84" aria-hidden="true">
+    <path class="arc" d="M70 30 A34 34 0 0 0 30 10" fill="none" stroke="#35e0ff" stroke-width="3" stroke-linecap="round"/>
+    <path class="arc" d="M30 10 l7 -5 M30 10 l6 6" stroke="#35e0ff" stroke-width="3" stroke-linecap="round"/>
+    <g class="ph">
+      <rect x="27" y="10" width="30" height="64" rx="6" fill="#06121a" stroke="#eafcff" stroke-width="3"/>
+      <rect x="31" y="17" width="22" height="48" rx="2" fill="#35e0ff" opacity=".35"/>
+      <rect x="37" y="13" width="10" height="2" rx="1" fill="#eafcff"/>
+      <circle cx="42" cy="69" r="2" fill="#eafcff"/>
+    </g>
+  </svg>
+  <p>Turn your phone sideways to play</p>
+  <small>Room Raid is played in landscape</small>
+</div>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script type="module">
 import {FilesetResolver, ObjectDetector} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
 
 const $ = id => document.getElementById(id);
 const cam=$('cam'), fx=$('fx'), ctx=fx.getContext('2d');
-const CFG = {matchSecs:180, killsToWin:5, mag:30, rpm:600, reload:1600, dmg:[28,40], headMult:2.3, respawn:3000, protect:2500};
+const CFG = {matchSecs:180, killsToWin:5, respawn:3000, protect:2500};
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const rnd=([a,b])=>a+Math.random()*(b-a);
 
+/* ---------- weapons (original names and art) ---------- */
+// Art is drawn as a flat side profile in local units: u runs from the muzzle (left) back to the stock, v points down, bore at v=0.
+// GM tilts that profile into the first-person view inside the 600x420 #gun viewBox.
+const GM=[0.86,0.38,-0.32,0.84,132,104];
+const gmap=(u,v)=>[GM[0]*u+GM[2]*v+GM[4], GM[1]*u+GM[3]*v+GM[5]];
+const C='url(#g1)', D='url(#g2)', GLR='url(#gl)', VENT='#0c3a52', SKIN='#26323b', SKIN2='#3b4a55';
+const R=(x,y,w,h,f=C,rx=4,o='',cls='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${f}"${o?` opacity="${o}"`:''}${cls?` class="${cls}"`:''}/>`;
+const P=(d,f=C,o='',cls='')=>`<path d="${d}" fill="${f}"${o?` opacity="${o}"`:''}${cls?` class="${cls}"`:''}/>`;
+const O=(cx,cy,r,f=VENT,o='')=>`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${f}"${o?` opacity="${o}"`:''}/>`;
+const rows=(x,y,n,step,w=14,h=8,f=VENT,o='.6')=>Array.from({length:n},(_,i)=>R(x+i*step,y,w,h,f,2,o)).join('');
+const glare=(x,y,w)=>R(x,y,w,7,GLR,3,'.6');
+const grip=(u,v)=>P(`M${u} ${v} L${u+34} ${v} L${u+54} ${v+84} Q${u+40} ${v+94} ${u+20} ${v+90} Z`,D);
+const handMain=(u,v)=>`<g class="hand">${P(`M${u-16} ${v+6} C${u+6} ${v-12} ${u+52} ${v-6} ${u+68} ${v+16} L${u+320} ${v+200} L${u+190} ${v+360} L${u+30} ${v+128} C${u} ${v+104} ${u-24} ${v+56} ${u-16} ${v+6} Z`,SKIN)}<path d="M${u-8} ${v+34} C${u+14} ${v+26} ${u+34} ${v+34} ${u+50} ${v+50} M${u-4} ${v+64} C${u+16} ${v+58} ${u+34} ${v+64} ${u+52} ${v+82}" stroke="${SKIN2}" stroke-width="7" fill="none" stroke-linecap="round"/></g>`;
+const handFore=(u,v)=>`<g class="hand">${P(`M${u-54} ${v-4} C${u-24} ${v-20} ${u+42} ${v-18} ${u+62} ${v-2} L${u+74} ${v+44} L${u+50} ${v+300} L${u-80} ${v+300} L${u-66} ${v+44} Z`,SKIN)}<path d="M${u-44} ${v+8} C${u-12} ${v} ${u+28} ${v+4} ${u+54} ${v+18}" stroke="${SKIN2}" stroke-width="7" fill="none" stroke-linecap="round"/></g>`;
+
+const WEAPONS=[
+ {id:'an94', name:'AN-94', cls:'Assault rifle', desc:'Two-round hyperburst. Both rounds land before the recoil does.', kit:true,
+  mode:'burst', burst:2, rpm:750, brpm:1800, mag:30, dmg:[30,38], head:2, reload:2100, kick:.8, kd:.09,
+  snd:[[.1,2600,.45]], accent:'#35e0ff', bars:{dmg:62,rate:72,range:74,mob:68}, mu:8, fs:1,
+  art:a=>[R(8,-12,38,24,D,4),R(44,-7,120,14,D,3),
+   P('M150 -26 L300 -26 L300 26 L164 26 Q150 26 150 12 Z'),rows(168,-4,5,24),glare(156,-18,140),
+   R(222,-38,70,12,D,4),R(240,-64,64,28,D,8),R(246,-58,7,16,a,2),
+   R(290,-32,152,68,C,10),glare(300,-20,132),
+   P('M330 36 L372 36 Q378 80 396 118 L356 128 Q336 84 330 36 Z',D),R(338,46,30,7,a,3,'.75'),
+   grip(400,36),P('M440 -24 L548 -14 L552 44 L540 50 L470 36 L440 34 Z',D),R(472,-10,68,7,a,3,'.55'),
+   handFore(222,26),handMain(416,44)].join('')},
+ {id:'scarh', name:'SCAR-H', cls:'Battle rifle', desc:'Heavy rounds on full auto from a 20-round box. Make them count.', kit:true,
+  mode:'auto', rpm:600, mag:20, dmg:[36,44], head:2, reload:2300, kick:1, kd:.1,
+  snd:[[.12,2200,.55]], accent:'#ff5e7a', bars:{dmg:76,rate:52,range:84,mob:56}, mu:0, fs:1.15,
+  art:a=>[R(0,-13,48,26,D,4),rows(6,-5,3,13,6,10,VENT),R(46,-8,90,16,D,3),R(64,-32,10,24,D,2),
+   P('M120 -28 L300 -28 L300 30 L134 30 Q120 30 120 16 Z'),rows(140,-14,6,26,16,10),glare(128,-22,166),
+   R(290,-34,152,72,C,8),glare(300,-24,132),
+   P('M300 -34 L312 -58 L400 -58 L412 -34 Z',D),R(318,-53,76,8,a,3,'.75'),
+   R(334,38,44,42,D,3),R(340,46,32,6,a,2,'.75'),
+   grip(398,38),P('M442 -30 L560 -16 L560 52 L442 38 Z'),R(552,-16,12,68,D,4),
+   handFore(206,30),handMain(414,46)].join('')},
+ {id:'msmc', name:'MSMC', cls:'SMG', desc:'A thousand rounds a minute in a compact frame. Wins the close fights.', kit:true,
+  mode:'auto', rpm:1000, mag:30, dmg:[20,28], head:1.6, reload:1900, kick:.45, kd:.06,
+  snd:[[.05,4200,.26]], accent:'#5cff6b', bars:{dmg:40,rate:94,range:28,mob:96}, mu:228, fs:.7,
+  art:a=>[R(228,-8,32,16,D,3),P('M254 -26 L420 -26 Q432 -26 432 -14 L432 18 L254 18 Z'),
+   glare(262,-18,152),rows(272,-6,4,22,10,6,a,'.7'),R(394,-36,20,12,D,3),R(262,-34,14,10,D,3),
+   R(262,18,150,18,D,5),P('M296 36 L344 36 L338 56 L300 56 Z',D),
+   grip(362,30),P('M376 112 L412 106 L430 196 L392 202 Z',D),R(396,154,28,8,a,3,'.8'),
+   R(432,-8,34,22,D,6),
+   handFore(292,40),handMain(378,38)].join('')},
+ {id:'r870', name:'REMINGTON 870 MCS', short:'870 MCS', cls:'Pump shotgun', desc:'Eight pellets a shell, six shells a tube. Owns every doorway.', kit:true, cyc:[230,420],
+  mode:'pump', pellets:8, rpm:65, mag:6, dmg:[13,17], head:1.3, reload:2800, kick:1.8, kd:.2,
+  snd:[[.35,1300,1],[.08,4200,.4]], accent:'#ff8a4e', bars:{dmg:92,rate:12,range:15,mob:74}, mu:0, fs:1.45,
+  art:a=>[R(0,-17,252,22,D,5),R(6,-22,10,7,a,2),R(20,7,222,16,D,7),
+   P('M104 -2 L228 -2 Q240 -2 240 10 L240 30 Q240 42 228 42 L106 42 Q94 42 94 30 L94 10 Q94 -2 104 -2 Z'),
+   rows(110,4,6,20,8,32,VENT,'.55'),
+   P('M240 -28 L420 -28 Q436 -28 436 -12 L436 34 L252 34 Q240 34 240 22 Z'),glare(250,-18,172),
+   R(288,-8,62,18,'#06121a',4),R(366,4,10,22,a,3),R(380,4,10,22,a,3),R(394,4,10,22,a,3),
+   grip(398,34),P('M436 -22 L560 0 L560 62 L470 46 L436 34 Z',D),R(552,-2,12,66,'#1b2730',4),
+   handFore(168,40),handMain(414,42)].join('')},
+ {id:'lsat', name:'LSAT', cls:'LMG', desc:'A hundred-round belt at 700 a minute. Heavy in the hands, slow to reload.', kit:true,
+  mode:'auto', rpm:700, mag:100, dmg:[27,35], head:1.8, reload:4800, kick:.9, kd:.1, heavy:true,
+  snd:[[.15,1800,.65],[.04,5000,.2]], accent:'#ffb020', bars:{dmg:58,rate:62,range:78,mob:22}, mu:-10, fs:1.2,
+  art:a=>[R(-10,-15,42,30,D,4),R(28,-11,140,22,D,4),R(72,-24,10,14,D,2),
+   R(60,13,110,7,'#1b2730',3),R(60,23,110,7,'#1b2730',3),
+   P('M150 -30 L300 -30 L300 32 L162 32 Q150 32 150 20 Z'),glare(156,-24,140),
+   [0,1,2,3,4,5].map(i=>O(178+i*20,6,6)).join(''),
+   P('M220 -30 L226 -62 L286 -62 L292 -30 L280 -30 L276 -52 L236 -52 L232 -30 Z',D),
+   R(290,-42,172,84,C,10),glare(300,-32,152),
+   P('M300 -42 L320 -60 L440 -60 L452 -42 Z',D),R(332,-56,92,6,a,3,'.75'),
+   R(298,42,100,86,D,12),R(308,54,80,10,a,3,'.85'),R(308,72,80,4,SKIN2,2),R(308,82,80,4,SKIN2,2),
+   grip(410,42),P('M460 -36 L576 -22 L576 58 L460 42 Z'),R(566,-22,12,82,D,4),
+   handFore(222,34),handMain(426,50)].join('')},
+ {id:'halberd', name:'HALBERD .50', cls:'Sniper', desc:'Bolt action. Hold FIRE to scope in, release to send it.', kit:true, cyc:[230,560],
+  mode:'semi', scope:true, rpm:45, mag:5, dmg:[95,110], head:2.5, reload:3000, kick:2.2, kd:.26,
+  snd:[[.05,7000,.5],[.5,700,1]], accent:'#ffd23f', bars:{dmg:100,rate:8,range:100,mob:35}, mu:-40, fs:1.2,
+  art:a=>[R(-40,-14,44,28,D,5),R(-32,-8,6,16,VENT),R(-20,-8,6,16,VENT),R(0,-8,200,16,D,3),
+   P('M150 -20 L320 -24 L320 30 L170 26 Q150 24 150 4 Z'),glare(162,-12,150),
+   R(222,-58,14,30,D,3),R(332,-58,14,30,D,3),
+   R(178,-98,52,46,D,14),R(220,-90,150,30,D,12),R(360,-94,46,38,D,12),R(181,-92,8,34,a,4),
+   R(272,-104,24,16,D,4),R(232,-84,120,6,GLR,3,'.5'),
+   R(300,-30,152,62,C,8),glare(310,-20,132),R(420,-12,34,8,D,3),O(458,-8,10,D),
+   R(340,32,46,36,D,4),R(346,40,34,6,a,2,'.75'),
+   P('M440 -28 L572 -16 L576 74 L540 80 L500 60 L486 122 L448 126 L430 34 Z'),
+   P('M472 8 Q500 0 522 16 L514 44 Q492 52 476 38 Z','#06121a'),R(562,-16,14,90,D,4),
+   handFore(232,28),handMain(446,48)].join('')},
+];
+const WBY=Object.fromEntries(WEAPONS.map(w=>[w.id,w]));
+
+/* ---------- loadout ---------- */
+const LO_KEY='roomraid.loadout', LO_DEFAULT={p:'an94',s:'msmc'};
+const LO_OLD={kestrel:'an94',talon:'scarh',vipermx:'msmc',mauler:'r870',bulwark:'lsat'}; // ids from before the kit roster
+const wLabel=w=>w.short||w.name; // short label for cards, slots and the SWAP button
+let loadout=loadLoadout(), loSlot=0, pending=null;
+function loadLoadout(){
+  try{
+    const o=JSON.parse(localStorage.getItem(LO_KEY));
+    if(o){
+      const p=LO_OLD[o.p]||o.p, s=LO_OLD[o.s]||o.s;
+      if(WBY[p]&&WBY[s]&&p!==s){ if(p!==o.p||s!==o.s) localStorage.setItem(LO_KEY,JSON.stringify({p,s})); return {p,s}; }
+    }
+  }catch(e){}
+  return {...LO_DEFAULT};
+}
+function saveLoadout(){ try{ localStorage.setItem(LO_KEY,JSON.stringify(loadout)); }catch(e){} }
+const modeLabel=w=>w.scope?'Bolt action':w.mode==='pump'?'Pump action':w.mode==='burst'?`${w.burst}-round burst`:w.mode==='semi'?'Semi auto':'Full auto';
+const modeShort=w=>w.scope?'Bolt':w.mode==='pump'?'Pump':w.mode==='burst'?`Burst ${w.burst}`:w.mode==='semi'?'Semi':'Auto'; // card line, fits one row on small phones
+function buildGrid(){
+  const bar=(k,v)=>`<div class="bar"><span>${k}</span><i style="--v:${v}%"></i></div>`;
+  $('grid').innerHTML=WEAPONS.map(w=>`<button class="wc" data-id="${w.id}" style="--acc:${w.accent}"><span class="tag"></span>`+
+    (THUMB[w.id]?`<img class="th" src="${THUMB[w.id]}" alt="">`:`<svg viewBox="${w.mu-24} -112 ${618-w.mu} 252" aria-hidden="true">${w.art(w.accent)}</svg>`)+
+    `<h3>${wLabel(w)}</h3><div class="k">${w.cls}</div><div class="d">${w.desc}</div><div class="k">${w.mag} rds · ${modeShort(w)}</div>`+
+    bar('DMG',w.bars.dmg)+bar('RATE',w.bars.rate)+bar('RANGE',w.bars.range)+bar('MOVE',w.bars.mob)+`</button>`).join('');
+  for(const b of $('grid').querySelectorAll('.wc')) b.onclick=()=>pickWeapon(b.dataset.id);
+}
+let loFocus=null; // weapon described in the side column: the last one tapped
+function renderLoadout(){
+  $('slotP').classList.toggle('on',loSlot===0); $('slotS').classList.toggle('on',loSlot===1);
+  $('slotP').querySelector('b').textContent=wLabel(WBY[loadout.p]); $('slotS').querySelector('b').textContent=wLabel(WBY[loadout.s]);
+  const f=WBY[loFocus]||WBY[loadout.p];
+  $('loInfoN').textContent=`${f.name} · ${modeLabel(f)}`; $('loInfoD').textContent=f.desc;
+  for(const b of $('grid').querySelectorAll('.wc')){
+    const id=b.dataset.id, p=id===loadout.p, s=id===loadout.s;
+    b.classList.toggle('p',p); b.classList.toggle('s',s);
+    b.querySelector('.tag').textContent=p?'PRIMARY':s?'SECONDARY':'';
+  }
+}
+function pickWeapon(id){
+  const key=loSlot?'s':'p', other=loSlot?'p':'s';
+  if(loadout[other]===id) loadout[other]=loadout[key]; // picking the other slot's gun swaps the two
+  loadout[key]=id; saveLoadout(); loFocus=id;
+  if(loSlot===0) loSlot=1; // after the primary, move on to the secondary
+  renderLoadout(); audio(); click();
+  if(WBY[id].kit) sndLoad(id); // start decoding its sounds now, so a match that starts before Done still has them
+}
+function openLoadout(action){
+  pending=action; loSlot=0; loFocus=loadout.p; msg('');
+  $('loGo').textContent = action==='edit' ? 'Done' : 'Deploy';
+  renderLoadout(); $('loadout').classList.add('on'); $('loadout').scrollTop=0;
+  if(vmInit()) for(const w of WEAPONS) if(w.kit) vmLoad(w.id); // every card is on screen, so fetch every kit model for its thumbnail
+}
+function closeLoadout(){ $('loadout').classList.remove('on'); }
+function deploy(){
+  const a=pending; pending=null; closeLoadout();
+  audio(); // the Deploy tap unlocks audio, then the two equipped guns start loading their models and sounds
+  for(const w of [WBY[loadout.p],WBY[loadout.s]]) if(w.kit){ if(vmInit()) vmLoad(w.id); sndLoad(w.id); }
+  // runs inside the Deploy tap, so the camera permission prompt still comes from a user gesture
+  if(a==='host') host(); else if(a==='join') join(); else if(a==='solo') solo();
+}
+
+/* ---------- state ---------- */
 let detector=null, people=[], lastDetect=0;
 let mode=null, peer=null, conn=null;
 let S={};
-function reset(){S={hp:100,mag:CFG.mag,kills:0,deaths:0,firing:false,lastShot:0,reloading:false,dead:false,protectUntil:0,soloHp:100,t0:performance.now(),running:true,floats:[],tracers:[]};}
+// Match generation: bumped by reset(), end() and toMenu(). In-match timers go through later(), which drops the callback
+// if the generation changed, so a respawn, reload or swap from an old match can never land in the next one.
+let gen=0;
+function later(fn,ms){ const g=gen; return setTimeout(()=>{ if(g===gen) fn(); },ms); }
+function reset(){
+  gen++;
+  const guns=[WBY[loadout.p],WBY[loadout.s]];
+  S={hp:100,kills:0,deaths:0,guns,slot:0,ammo:guns.map(g=>g.mag),firing:false,aiming:false,lastShot:0,nextShot:0,cool:[0,0],
+     burstLeft:0,burstNext:0,burstStart:0,reloading:false,reloadT:0,reloadAt:0,reloadSnd:null,swapping:false,swapAt:-1e9,dead:false,protectUntil:0,soloHp:100,
+     lastHitBy:'',t0:performance.now(),running:true,floats:[],tracers:[],sparks:[],
+     nades:0,nadeNext:0,live:[],debris:[],blasts:[],shakeT:-1e9,shaking:false};
+}
+const gun=()=>S.guns[S.slot];
+
+/* ---------- landscape only ---------- */
+// CSS shows #rotate in portrait. JS only has to stop input and firing while it is up.
+const PORTRAIT=matchMedia('(orientation: portrait)');
+const blocked=()=>PORTRAIT.matches;
+function onOrient(){
+  if(!blocked()||!S.running) return;
+  S.firing=false; S.burstLeft=0; scope(false); $('fire').classList.remove('down');
+}
+if(PORTRAIT.addEventListener) PORTRAIT.addEventListener('change',onOrient); else PORTRAIT.addListener?.(onOrient);
+// Called from the menu and Deploy taps. Android Chrome can lock the orientation once fullscreen; iOS Safari cannot, so the overlay is the fallback.
+function wantLandscape(){
+  if(!matchMedia('(pointer:coarse)').matches) return; // desktops keep their window
+  try{
+    const el=document.documentElement, lock=()=>{ try{ screen.orientation?.lock?.('landscape')?.catch?.(()=>{}); }catch(e){} };
+    if(document.fullscreenElement||document.webkitFullscreenElement) return lock();
+    const r=el.requestFullscreen?el.requestFullscreen({navigationUI:'hide'}):el.webkitRequestFullscreen?.();
+    if(r&&r.then) r.then(lock,()=>{}); else lock();
+  }catch(e){}
+}
 
 /* ---------- setup ---------- */
 function camErr(e){
@@ -202,6 +529,7 @@ async function prepare(){
 }
 
 /* ---------- networking (PeerJS) ---------- */
+// Messages: start | hit {dmg, head, w} | killed {head, w} | end {youWon}. w is the weapon name ('GRENADE' for blasts) and may be missing from older clients.
 const PFX='roomraid-v1-';
 const mkCode=()=>Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.random()*24|0]).join('');
 function wire(c){
@@ -211,10 +539,16 @@ function wire(c){
   c.on('open',()=>{ if(mode==='host'){ send({t:'start'}); go(); } });
 }
 function send(o){ if(conn&&conn.open) conn.send(o); }
+const wName=w=>typeof w==='string'?w.slice(0,24):'';
 function onData(d){
+  if(!d||typeof d!=='object') return;
   if(d.t==='start'){ go(); }
-  else if(d.t==='hit'){ takeHit(d.dmg,d.head); }
-  else if(d.t==='killed'){ S.kills++; feed(d.head?'Headshot elimination':'Opponent eliminated'); beep(880,.08); score(); checkWin(); }
+  else if(d.t==='hit'){ takeHit(+d.dmg||0,!!d.head,wName(d.w)); }
+  else if(d.t==='killed'){
+    if(!S.running) return;
+    const w=wName(d.w);
+    scoreKill(w ? (d.head?`Headshot with ${w}`:`Eliminated with ${w}`) : (d.head?'Headshot elimination':'Opponent eliminated'));
+  }
   else if(d.t==='end'){ end(d.youWon); }
 }
 async function host(){
@@ -225,8 +559,9 @@ async function host(){
   peer.on('connection',c=>{ if(conn) return c.close(); wire(c); });
   peer.on('error',e=>msg('Network: '+e.type));
 }
+const joinCode=()=>$('joinCode').value.trim().toUpperCase();
 async function join(){
-  const code=$('joinCode').value.trim().toUpperCase();
+  const code=joinCode();
   if(code.length!==4) return msg('Enter the 4-letter code');
   try{ await prepare(); }catch(e){ return camErr(e); }
   mode='join'; msg('Connecting…');
@@ -240,18 +575,26 @@ async function solo(){
 }
 
 /* ---------- game flow ---------- */
+const PLAY_UI=['hud','xh','gun','fire','rel','swap','nade'];
 function go(){
   if(S.running) return;
-  reset(); msg('');
+  closeLoadout(); reset(); msg(''); cam.style.filter='';
+  // the host can change the loadout while waiting and the opponent may join before Done, so load the match guns here too.
+  // Both loaders are idempotent and retry anything that failed before.
+  for(const w of S.guns) if(w.kit){ sndLoad(w.id); if(vmInit()) vmLoad(w.id); }
   $('menu').style.display='none'; $('over').style.display='none';
-  for(const id of ['hud','xh','gun','fire','rel']) $(id).classList.add('on');
-  score(); hpUI(); magUI();
+  for(const id of PLAY_UI) $(id).classList.add('on');
+  equip(); score(); hpUI(); nadeUI();
   status(mode==='solo'?'Tag anyone you see':'Find your opponent',2500);
 }
 function end(won){
-  if(!S.running) return;
-  S.running=false; S.firing=false;
-  for(const id of ['hud','xh','gun','fire','rel']) $(id).classList.remove('on');
+  if(!S.running||S.ended) return; // runs once per match, whichever of timer, kills, pause, 'end' message or joiner fallback gets here first
+  S.ended=true; gen++;
+  S.running=false; S.firing=false; S.burstLeft=0;
+  scope(false); cancelReload(); shake(0); cam.style.filter=''; // a pending respawn timer is dropped, so clear its grey filter here
+  $('gun').classList.remove('swap','reload'); $('fire').classList.remove('down'); $('nade').classList.remove('down');
+  for(const id of PLAY_UI) $(id).classList.remove('on');
+  vmSync();
   $('oTitle').textContent = mode==='solo' ? 'PRACTICE OVER' : (won?'VICTORY':'DEFEAT');
   $('oSub').textContent = mode==='solo' ? `${S.kills} tag${S.kills===1?'':'s'}` : `${S.kills} – ${S.deaths}`;
   $('over').style.display='flex';
@@ -262,9 +605,63 @@ function checkWin(){
 }
 function toMenu(){
   try{ conn?.close(); peer?.destroy(); }catch(e){}
-  conn=null; peer=null; mode=null; S.running=false;
+  conn=null; peer=null; mode=null; S.running=false; pending=null; gen++;
+  closeLoadout(); vmSync(); cam.style.filter='';
   $('over').style.display='none'; $('menu').style.display='flex';
   $('m0').classList.remove('hide'); $('m1').classList.add('hide');
+}
+
+/* ---------- weapon handling ---------- */
+function equip(){
+  const w=gun(), [x,y]=gmap(w.mu,0), svg=$('gunSvg');
+  $('gunArt').innerHTML=w.art(w.accent);
+  $('flash').setAttribute('transform',`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${w.fs}) translate(-128 -96)`);
+  $('gun').classList.toggle('heavy',!!w.heavy);
+  svg.style.setProperty('--k',w.kick); svg.style.setProperty('--kd',w.kd+'s');
+  $('swap').querySelector('b').textContent=wLabel(S.guns[1-S.slot]);
+  $('flash3').style.setProperty('--fs',w.fs);
+  VM.shotAt=-1e9; vmSync(); // kit guns draw as 3D when their model is ready, the rest (or any failure) keep the SVG
+  magUI();
+}
+function swapWeapon(){
+  if(!S.running||S.dead||S.swapping) return;
+  // each gun keeps its own cooldown, so swapping out and back cannot skip a bolt, a pump or a burst recovery
+  const w=gun(); let cd=S.nextShot;
+  if(S.burstLeft>0) cd=Math.max(cd,S.burstStart+w.burst*60000/w.rpm); // swapped mid-burst: the recovery still counts
+  S.cool[S.slot]=cd;
+  cancelReload(); scope(false); S.burstLeft=0; S.swapping=true; S.swapAt=performance.now();
+  $('gun').classList.add('swap'); click();
+  later(()=>{ if(!S.running) return; S.slot=1-S.slot; equip(); $('gun').classList.remove('swap'); },200);
+  later(()=>{ S.swapping=false; S.nextShot=Math.max(performance.now(),S.cool?.[S.slot]||0); },400); // incoming gun is ready unless its own bolt or pump is still cycling
+}
+function scope(on){
+  on=!!on; if(S.aiming===on && document.body.classList.contains('scoped')===on) return;
+  S.aiming=on; document.body.classList.toggle('scoped',on); $('gun').classList.toggle('ads',on);
+}
+function triggerDown(){
+  if(!S.running) return;
+  audio(); S.firing=true;
+  if(S.reloading&&!S.dead) dryFire(gun());
+  if(S.dead||S.swapping||S.reloading||S.burstLeft>0) return;
+  const w=gun(), now=performance.now();
+  if(S.ammo[S.slot]<=0){ dryFire(w); reload(); return; }
+  if(w.scope){ scope(true); return; }   // sniper: hold to aim, release fires
+  if(now<S.nextShot) return;            // auto keeps going from the loop while held
+  if(w.mode==='burst') startBurst(now); else shoot(now);
+}
+function triggerUp(fire){
+  S.firing=false;
+  if(!S.running||!S.aiming) return;
+  scope(false);
+  const now=performance.now();
+  if(fire && !S.dead && !S.swapping && !S.reloading){ if(now>=S.nextShot) shoot(now); else click(); }
+}
+function startBurst(now){ S.burstLeft=gun().burst; S.burstStart=now; burstStep(now); }
+function burstStep(now){
+  const w=gun();
+  if(!shoot(now)){ S.burstLeft=0; return; }
+  S.burstLeft--; S.burstNext=now+60000/w.brpm;
+  if(S.burstLeft<=0||S.ammo[S.slot]<=0){ S.burstLeft=0; S.nextShot=Math.max(S.burstStart+w.burst*60000/w.rpm, now+60000/w.brpm); }
 }
 
 /* ---------- shooting ---------- */
@@ -276,87 +673,603 @@ function screenBoxes(){
   const m=coverMap();
   return people.map(b=>({x:b.originX*m.s+m.dx,y:b.originY*m.s+m.dy,w:b.width*m.s,h:b.height*m.s}));
 }
-function target(){
-  const cx=innerWidth/2, cy=innerHeight/2;
+function targetAt(px,py){
   let best=null;
   for(const b of screenBoxes()){
     // shrink box a little so the edges don't count
-    const px=b.w*.12;
-    if(cx>b.x+px && cx<b.x+b.w-px && cy>b.y && cy<b.y+b.h){
-      const head = cy < b.y + b.h*.2;
+    const sh=b.w*.12;
+    if(px>b.x+sh && px<b.x+b.w-sh && py>b.y && py<b.y+b.h){
+      const head = py < b.y + b.h*.2;
       if(!best || b.w*b.h > best.w*best.h) best={...b,head};
     }
   }
   return best;
 }
-function shoot(now){
-  if(S.dead||S.reloading) return;
-  if(S.mag<=0){ reload(); return; }
-  S.mag--; S.lastShot=now; magUI();
-  gunKick(); bang();
-  const t=target();
+const target=()=>targetAt(innerWidth/2,innerHeight/2);
+// held: called from the loop for held full auto. The loop only runs on frames, so the next shot is scheduled from when
+// this one was due (not from the frame time) as long as we are less than one interval late; otherwise the rpm drifts low.
+function shoot(now,held){
+  if(S.dead||S.reloading||S.swapping) return false;
+  const w=gun(), iv=60000/w.rpm;
+  if(S.ammo[S.slot]<=0){ reload(); return false; }
+  S.ammo[S.slot]--; S.lastShot=now; S.nextShot=held&&now-S.nextShot<iv?S.nextShot+iv:now+iv; magUI();
+  gunKick(); shotSound(w);
   const cx=innerWidth/2, cy=innerHeight/2;
-  S.tracers.push({x:cx,y:cy,t:now});
-  if(t){
-    const head=t.head;
-    const dmg=Math.round((CFG.dmg[0]+Math.random()*(CFG.dmg[1]-CFG.dmg[0]))*(head?CFG.headMult:1));
+  let dmg=0, head=false;
+  if(w.pellets){
+    // pellets land in a circle around the crosshair; each one is hit tested, damage is summed into one hit
+    const rad=.09*Math.min(innerWidth,innerHeight); let hits=0, heads=0;
+    for(let i=0;i<w.pellets;i++){
+      const a=Math.random()*Math.PI*2, r=rad*Math.sqrt(Math.random()), px=cx+Math.cos(a)*r, py=cy+Math.sin(a)*r;
+      S.tracers.push({x:px,y:py,t:now});
+      const t=targetAt(px,py);
+      S.sparks.push({x:px,y:py,t:now,hit:!!t});
+      if(!t) continue;
+      const fall=clamp(t.h/(.6*innerHeight),.35,1); // far away (small box) means less damage
+      dmg+=rnd(w.dmg)*(t.head?w.head:1)*fall; hits++; if(t.head) heads++;
+    }
+    dmg=Math.round(dmg); head=hits>0&&heads*2>hits;
+  } else {
+    S.tracers.push({x:cx,y:cy,t:now});
+    const t=target();
+    if(t){ head=t.head; dmg=Math.round(rnd(w.dmg)*(head?w.head:1)); }
+  }
+  if(dmg>0){
     S.floats.push({x:cx+(Math.random()*30-15),y:cy-20,v:dmg,head,t:now});
     beep(head?1400:1000,.04);
-    if(mode==='solo'){
-      S.soloHp-=dmg;
-      if(S.soloHp<=0){ S.kills++; S.soloHp=100; feed(head?'Headshot tag':'Tagged'); beep(880,.08); score(); }
-    } else send({t:'hit',dmg,head});
+    if(mode==='solo') soloDamage(dmg,head,wLabel(w)); else send({t:'hit',dmg,head,w:wLabel(w)}); // short label, so the kill line fits the feed at 667 wide
   }
-  if(S.mag<=0) setTimeout(reload,200);
+  if(S.ammo[S.slot]<=0) later(reload,200);
+  return true;
+}
+// solo: every detected person shares one 100 HP pool that resets after each tag
+function soloDamage(dmg,head,wn){
+  S.soloHp-=dmg;
+  if(S.soloHp<=0){ S.soloHp=100; scoreKill(head?`Headshot tag with ${wn}`:`Tagged with ${wn}`); }
+}
+function scoreKill(text){
+  S.kills++; feed(text,killReward()); score(); checkWin();
+}
+
+/* ---------- kill rewards: +1 grenade and full health on every kill ---------- */
+function killReward(){
+  S.nades++; nadeUI();
+  const heal=!S.dead;
+  if(heal){ S.hp=100; hpUI(); }
+  const h=$('heal'); h.classList.add('on'); requestAnimationFrame(()=>requestAnimationFrame(()=>h.classList.remove('on')));
+  chime(); navigator.vibrate?.(30);
+  return heal?'+1 Grenade, health restored':'+1 Grenade'; // shown under the kill line in the same feed entry
+}
+
+/* ---------- grenades ---------- */
+// Thrown from the gun hand in an arc to the crosshair (flight), sits there blinking (fuse), then explodes at the screen centre.
+const NADE={flight:550, fuse:700, cool:700, radius:.24, maxDmg:120, minDmg:45};
+function nadeUI(){
+  const n=S.nades||0, b=$('nade');
+  $('nadeN').textContent=n; b.classList.toggle('empty',n<=0); b.setAttribute('aria-label',`Throw grenade, ${n} left`);
+}
+function throwNade(){
+  if(!S.running||S.dead||S.nades<=0) return;
+  const now=performance.now();
+  if(now<S.nadeNext) return;
+  S.nades--; S.nadeNext=now+NADE.cool; nadeUI(); audio();
+  S.live.push({t:now,landed:false});
+  click(); later(()=>noise(.3,900,.35),60); // pin, then the whoosh
+  const b=$('nade'); b.classList.add('down'); setTimeout(()=>b.classList.remove('down'),140);
+}
+// Damage for one person box: full 120 if the circle centre is inside it, down to 45 at the edge of the radius.
+function blastDamage(b,cx,cy,R){
+  const nx=clamp(cx,b.x,b.x+b.w), ny=clamp(cy,b.y,b.y+b.h), d=Math.hypot(cx-nx,cy-ny);
+  if(d>R) return {dmg:0,x:nx,y:ny};
+  return {dmg:Math.round(NADE.maxDmg-(NADE.maxDmg-NADE.minDmg)*clamp(d/R,0,1)),x:nx,y:ny};
+}
+function explode(now){
+  const W=innerWidth, H=innerHeight, cx=W/2, cy=H/2, R=NADE.radius*Math.min(W,H);
+  let best={dmg:0};
+  for(const b of screenBoxes()){ const r=blastDamage(b,cx,cy,R); if(r.dmg>best.dmg) best=r; }
+  // visuals: flash and shockwave ring, debris, screen shake
+  S.blasts.push({t:now,R});
+  for(let i=0;i<70;i++){
+    const a=Math.random()*Math.PI*2, sp=R*(1.2+Math.random()*2.6);
+    S.debris.push({t:now,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-R*.8,life:450+Math.random()*550,s:2+Math.random()*4.5,
+      c:['255,240,200','255,170,60','255,110,40','120,120,120'][Math.random()*4|0]});
+  }
+  S.shakeT=now; boom(); navigator.vibrate?.([90,40,180]);
+  if(best.dmg>0){
+    S.floats.push({x:best.x,y:best.y-12,v:best.dmg,nade:true,t:now});
+    if(mode==='solo') soloDamage(best.dmg,false,'GRENADE');
+    else send({t:'hit',dmg:best.dmg,head:false,w:'GRENADE'}); // one opponent, so one hit with the largest damage
+  }
+}
+// Screen shake moves #cam and #fx with the CSS translate property, which stacks on the scope's transform:scale.
+function shake(px){
+  const v=px?`${(Math.random()*2-1)*px}px ${(Math.random()*2-1)*px}px`:'';
+  cam.style.translate=v; fx.style.translate=v; S.shaking=!!px;
+}
+function drawNade(g,now){
+  const W=innerWidth, H=innerHeight, cx=W/2, cy=H/2, m=Math.min(W,H), e=now-g.t;
+  // the fx canvas is zoomed 1.6x about the centre while scoped, so draw relative to the centre divided by the zoom
+  const z=document.body.classList.contains('scoped')?1.6:1;
+  let x, y, r, rot, light=false;
+  if(e<NADE.flight){
+    const k=e/NADE.flight, sx=W*.8, sy=H*.98;
+    x=sx+(cx-sx)*k; y=sy+(cy-sy)*k-m*.5*4*k*(1-k)*.5;
+    r=m*.05*(1-.68*k); rot=k*11;
+  } else {
+    const k=(e-NADE.flight)/NADE.fuse;
+    if(!g.landed){ g.landed=true; noise(.05,2600,.35); }
+    x=cx; y=cy-m*.025*Math.abs(Math.sin(k*Math.PI*2.5))*(1-k); r=m*.016; rot=11+k*1.5;
+    light=Math.floor(e/(k<.6?120:60))%2===0; // blinks faster just before it goes off
+  }
+  x=cx+(x-cx)/z; y=cy+(y-cy)/z; r/=z;
+  ctx.save(); ctx.translate(x,y); ctx.rotate(rot);
+  ctx.fillStyle='#3a4a33'; ctx.strokeStyle='rgba(0,0,0,.6)'; ctx.lineWidth=Math.max(1,r*.12);
+  ctx.beginPath(); ctx.ellipse(0,r*.12,r*.82,r,0,0,Math.PI*2); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle='rgba(0,0,0,.35)'; ctx.beginPath();
+  ctx.moveTo(-r*.8,r*.1); ctx.lineTo(r*.8,r*.1); ctx.moveTo(0,-r*.85); ctx.lineTo(0,r*1.1); ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,.25)'; ctx.beginPath(); ctx.ellipse(-r*.3,-r*.25,r*.2,r*.32,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#9fb3bf'; ctx.fillRect(-r*.32,-r*1.25,r*.64,r*.42);
+  ctx.fillStyle='#c7d6de'; ctx.fillRect(r*.28,-r*1.2,r*.22,r*1.25); // lever
+  if(light){ ctx.shadowColor='#ff3b4e'; ctx.shadowBlur=r*1.4; ctx.fillStyle='#ff5a66'; ctx.beginPath(); ctx.arc(0,-r*1.05,Math.max(2,r*.24),0,Math.PI*2); ctx.fill(); }
+  ctx.restore();
+}
+function drawBlasts(now){
+  const cx=innerWidth/2, cy=innerHeight/2;
+  S.blasts=S.blasts.filter(b=>now-b.t<650);
+  for(const b of S.blasts){
+    const e=now-b.t;
+    if(e<240){ // fireball flash
+      const k=e/240, rr=b.R*(.35+.85*k), gr=ctx.createRadialGradient(cx,cy,0,cx,cy,rr);
+      gr.addColorStop(0,`rgba(255,255,240,${1-k})`); gr.addColorStop(.35,`rgba(255,190,80,${.9*(1-k)})`); gr.addColorStop(1,'rgba(255,90,30,0)');
+      ctx.fillStyle=gr; ctx.beginPath(); ctx.arc(cx,cy,rr,0,Math.PI*2); ctx.fill();
+    }
+    const k=e/650; // shockwave ring
+    ctx.lineWidth=Math.max(1,12*(1-k)); ctx.strokeStyle=`rgba(255,225,180,${.9*(1-k)})`;
+    ctx.beginPath(); ctx.arc(cx,cy,b.R*(.2+1.3*k),0,Math.PI*2); ctx.stroke();
+    ctx.lineWidth=Math.max(1,4*(1-k)); ctx.strokeStyle=`rgba(53,224,255,${.6*(1-k)})`;
+    ctx.beginPath(); ctx.arc(cx,cy,b.R*(.1+1.05*k),0,Math.PI*2); ctx.stroke();
+  }
+  S.debris=S.debris.filter(p=>now-p.t<p.life);
+  for(const p of S.debris){ // drag plus gravity, worked out from the spawn time so no per frame state is needed
+    const t=(now-p.t)/1000, k=(now-p.t)/p.life, dr=(1-Math.exp(-3.2*t))/3.2;
+    const x=cx+p.vx*dr, y=cy+p.vy*dr+380*t*t;
+    ctx.fillStyle=`rgba(${p.c},${1-k})`; ctx.beginPath(); ctx.arc(x,y,p.s*(1-.5*k),0,Math.PI*2); ctx.fill();
+  }
 }
 function reload(){
-  if(S.reloading||S.mag===CFG.mag||S.dead) return;
-  S.reloading=true; $('gun').classList.add('reload'); status('Reloading',CFG.reload);
-  click();
-  setTimeout(()=>{ S.mag=CFG.mag; S.reloading=false; $('gun').classList.remove('reload'); magUI(); click(); },CFG.reload);
+  if(!S.running||S.reloading||S.swapping||S.dead) return;
+  const w=gun(), slot=S.slot;
+  if(S.ammo[slot]>=w.mag) return;
+  scope(false); S.burstLeft=0;
+  const at=performance.now();
+  S.reloading=true; S.reloadAt=at; $('gun').classList.add('reload'); status('Reloading',w.reload);
+  S.reloadSnd=kitReload(w); // reload.wav already holds the rack, timed to the 3D rack RL_RACK ms before the reload lands
+  if(!S.reloadSnd){
+    click();
+    // no reload.wav: kit guns play cycle.wav at the 3D rack, the SVG guns click when the reload lands
+    const rackAt=w.kit?Math.max(0,w.reload-RL_RACK):w.reload;
+    later(()=>{ if(S.reloading&&S.reloadAt===at&&!kitSound(w,'cycle',.45)) click(); },rackAt);
+  }
+  S.reloadT=later(()=>{
+    S.ammo[slot]=w.mag; S.reloading=false; S.reloadSnd=null; $('gun').classList.remove('reload'); magUI();
+  },w.reload);
 }
-function takeHit(dmg,head){
+function cancelReload(){
+  if(!S.reloading) return;
+  clearTimeout(S.reloadT); S.reloading=false;
+  for(const s of S.reloadSnd||[]) try{ s.stop(); }catch(e){} S.reloadSnd=null; // also drops the scheduled second half
+  $('gun').classList.remove('reload'); $('status').classList.remove('on');
+}
+function takeHit(dmg,head,w){
   if(S.dead||!S.running) return;
   if(performance.now()<S.protectUntil) return;
+  if(w) S.lastHitBy=w;
   S.hp=Math.max(0,S.hp-dmg); hpUI();
   const h=$('hurt'); h.classList.add('on'); requestAnimationFrame(()=>requestAnimationFrame(()=>h.classList.remove('on')));
   navigator.vibrate?.(head?[60,30,60]:40);
   thud();
   if(S.hp<=0){
-    S.dead=true; S.deaths++; score(); send({t:'killed',head});
-    status('Eliminated. Respawning…',CFG.respawn);
+    S.dead=true; S.deaths++; score();
+    const by=S.lastHitBy;
+    send(by?{t:'killed',head,w:by}:{t:'killed',head});
+    scope(false); cancelReload(); S.burstLeft=0;
+    status(by?`Eliminated by ${by}. Respawning…`:'Eliminated. Respawning…',CFG.respawn);
     $('cam').style.filter='grayscale(1) brightness(.6)';
-    setTimeout(()=>{ S.dead=false; S.hp=100; hpUI(); S.mag=CFG.mag; magUI(); S.protectUntil=performance.now()+CFG.protect; $('cam').style.filter=''; },CFG.respawn);
+    later(()=>{ S.dead=false; S.hp=100; hpUI(); S.ammo=S.guns.map(g=>g.mag); S.lastHitBy=''; magUI(); S.protectUntil=performance.now()+CFG.protect; $('cam').style.filter=''; },CFG.respawn);
   }
 }
 
 /* ---------- UI ---------- */
 function hpUI(){ $('hpFill').style.height=S.hp+'%'; $('hpFill').style.background=S.hp>35?'linear-gradient(0deg,#22d39a,#7dffcf)':'linear-gradient(0deg,#ff3b4e,#ff8a8a)'; $('hpNum').textContent=S.hp; }
-function magUI(){ $('mag').textContent=S.mag; $('mag').style.color=S.mag<=5?'var(--red)':''; }
+function magUI(){
+  if(!S.guns) return;
+  const w=gun(), m=S.ammo[S.slot];
+  $('wName').textContent=w.name; $('mag').textContent=m; $('magCap').textContent='/ '+w.mag;
+  $('mag').style.color=m<=Math.max(2,Math.round(w.mag*.17))?'var(--red)':'';
+}
 function score(){ $('score').textContent = mode==='solo' ? `${S.kills} tag${S.kills===1?'':'s'}` : `${S.kills} – ${S.deaths}`; }
-function feed(t){ const d=document.createElement('div'); d.textContent=t; $('feed').prepend(d); setTimeout(()=>d.remove(),3000); }
+// one entry per kill: the kill line, with the reward on a second row so a quick double kill still shows both rewards
+function feed(t,reward){
+  const f=$('feed'), d=document.createElement('div'), a=document.createElement('span'); a.textContent=t; d.append(a);
+  if(reward){ const r=document.createElement('small'); r.textContent=reward; d.append(r); }
+  f.prepend(d); setTimeout(()=>d.remove(),3000);
+  while(f.children.length>(innerHeight<440?2:3)) f.lastChild.remove(); // keep clear of the grenade button on short screens
+}
 let stT; function status(t,ms){ const s=$('status'); s.textContent=t; s.classList.add('on'); clearTimeout(stT); stT=setTimeout(()=>s.classList.remove('on'),ms||1500); }
 function gunKick(){
-  const g=$('gun'); g.classList.remove('kick'); void g.getBoundingClientRect(); g.classList.add('kick');
-  const f=$('flash'); f.setAttribute('opacity','1'); setTimeout(()=>f.setAttribute('opacity','0'),45);
+  VM.shotAt=performance.now(); // 3D kick, flash and bolt or pump cycle all run from this
+  if(!VM.on){ // the SVG gun is hidden while the 3D one draws, so skip its kick restart (and the forced layout it needs)
+    const g=$('gunSvg'); g.classList.remove('kick'); void g.getBoundingClientRect(); g.classList.add('kick');
+    const f=$('flash'); f.setAttribute('opacity','1'); setTimeout(()=>f.setAttribute('opacity','0'),45);
+  }
   const x=$('xh'); x.classList.add('fire'); setTimeout(()=>x.classList.remove('fire'),70);
 }
+$('gunSvg').addEventListener('animationend',e=>{ if(e.animationName==='kick') $('gunSvg').classList.remove('kick'); });
 
-/* ---------- audio (synth, no files) ---------- */
-let AC=null;
+/* ---------- audio: synth sounds plus decoded WAVs for the kit guns ---------- */
+let AC=null, BUS=null;
 function audio(){ try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); AC.resume(); }catch(e){} }
+// every sound goes through one gain and a compressor, so overlapping full auto shots (1000 rpm MSMC) do not clip
+function out(){
+  if(BUS) return BUS;
+  try{
+    const g=AC.createGain(), c=AC.createDynamicsCompressor(); g.gain.value=.9;
+    c.threshold.value=-12; c.knee.value=8; c.ratio.value=4; c.attack.value=.003; c.release.value=.15;
+    g.connect(c).connect(AC.destination); BUS=g;
+  }catch(e){ return AC.destination; }
+  return BUS;
+}
 function noise(dur,freq,gain){
   if(!AC) return; const n=AC.sampleRate*dur, b=AC.createBuffer(1,n,AC.sampleRate), d=b.getChannelData(0);
   for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);
   const s=AC.createBufferSource(); s.buffer=b;
   const f=AC.createBiquadFilter(); f.type='lowpass'; f.frequency.value=freq;
-  const g=AC.createGain(); g.gain.value=gain; s.connect(f).connect(g).connect(AC.destination); s.start();
+  const g=AC.createGain(); g.gain.value=gain; s.connect(f).connect(g).connect(out()); s.start();
 }
-function beep(fr,dur){ if(!AC) return; const o=AC.createOscillator(), g=AC.createGain(); o.frequency.value=fr; o.type='square'; g.gain.setValueAtTime(.06,AC.currentTime); g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+dur); o.connect(g).connect(AC.destination); o.start(); o.stop(AC.currentTime+dur); }
-const bang=()=>noise(.12,2600,.5), thud=()=>noise(.25,400,.9), click=()=>noise(.03,5000,.3);
+function beep(fr,dur){ if(!AC) return; const o=AC.createOscillator(), g=AC.createGain(); o.frequency.value=fr; o.type='square'; g.gain.setValueAtTime(.06,AC.currentTime); g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+dur); o.connect(g).connect(out()); o.start(); o.stop(AC.currentTime+dur); }
+
+// Kit sounds: assets/guns/<id>/shot_1..3, reload, cycle and empty .wav, fetched and decoded once per gun
+// (on Deploy, on a loadout pick and at match start). Until a buffer is ready (or if it fails) the gun's synth sound plays instead.
+// k.st[file] is 'loading' or 'ok'; a failed file drops its entry, so the next call fetches it again.
+const SND=new Map(), SND_FILES=['shot_1','shot_2','shot_3','reload','cycle','empty'];
+function sndLoad(id){
+  if(!AC) return;
+  let k=SND.get(id); if(!k){ k={shot:[],last:-1,st:{}}; SND.set(id,k); }
+  for(const f of SND_FILES){
+    if(k.st[f]) continue;
+    k.st[f]='loading';
+    fetch(kitUrl(id,f+'.wav')).then(r=>{ if(!r.ok) throw Error(r.status); return r.arrayBuffer(); })
+      .then(b=>new Promise((res,rej)=>{ const p=AC.decodeAudioData(b,res,rej); p?.catch?.(()=>{}); })) // callback form for older Safari
+      .then(buf=>{ if(f.startsWith('shot_')) k.shot[+f.slice(5)-1]=buf; else k[f]=buf; k.st[f]='ok'; })
+      .catch(()=>{ delete k.st[f]; });
+  }
+}
+// one cheap BufferSource per sound; returns the source (its gain node as .gn), or null when the buffer is not ready.
+// at: seconds from now; off/dur: play only part of the buffer
+function playBuf(buf,gain,at=0,off=0,dur){
+  if(!AC||!buf) return null;
+  try{
+    const s=AC.createBufferSource(), g=AC.createGain(), t=AC.currentTime+at; s.buffer=buf; g.gain.value=gain; s.connect(g).connect(out());
+    if(dur==null) s.start(t,off); else s.start(t,off,dur);
+    s.gn=g; return s;
+  }catch(e){ return null; }
+}
+// reload.wav is 1.6 s: mag out (0 to 0.25 s), quiet, mag in (0.7 to 1.0 s), rack (1.2 s). Reloads run 1.9 to 4.8 s, so the
+// wav is split in its quiet gap: the mag out part plays when the reload starts, the rest is scheduled to end when it lands.
+// The 3D reload pose (vmDraw) uses the same times. Returns the sources so cancelReload() can stop both, or null.
+const RL_SPLIT=.45, RL_MAGIN=[900,650], RL_RACK=400; // split point (s); mag in and rack, in ms before the reload lands
+function kitReload(w){
+  const b=w.kit&&SND.get(w.id)?.reload; if(!b) return null;
+  const cut=Math.min(RL_SPLIT,b.duration), tail=b.duration-cut;
+  return [playBuf(b,.6,0,0,cut), playBuf(b,.6,Math.max(cut,w.reload/1000-tail),cut)].filter(Boolean);
+}
+const kitSound=(w,name,gain)=>w.kit?playBuf(SND.get(w.id)?.[name],gain):null;
+const shotVoices=[];
+function kitShot(w){
+  const k=w.kit&&SND.get(w.id); if(!k) return false;
+  const ready=[0,1,2].filter(i=>k.shot[i]); if(!ready.length) return false;
+  const pool=ready.length>1?ready.filter(i=>i!==k.last):ready; // never the same take twice in a row
+  const i=pool[Math.random()*pool.length|0]; k.last=i;
+  const s=playBuf(k.shot[i],.6*clamp(Math.sqrt(650/w.rpm),.6,1)); if(!s) return false;
+  shotVoices.push(s); s.onended=()=>{ const j=shotVoices.indexOf(s); if(j>=0) shotVoices.splice(j,1); };
+  if(shotVoices.length>8){ // cap overlapping tails on full auto: fade the oldest out over a few ms, a hard stop would click
+    const v=shotVoices.shift(), t=AC.currentTime;
+    try{ v.gn.gain.cancelScheduledValues(t); v.gn.gain.setValueAtTime(v.gn.gain.value,t); v.gn.gain.setTargetAtTime(0,t,.01); v.stop(t+.05); }
+    catch(e){ try{ v.stop(); }catch(e2){} }
+  }
+  return true;
+}
+let dryNext=0;
+function dryFire(w){ // empty click for kit guns: trigger with an empty mag or during a reload
+  const now=performance.now(); if(now<dryNext) return;
+  if(kitSound(w,'empty',.6)) dryNext=now+220;
+}
+const thud=()=>noise(.25,400,.9), click=()=>noise(.03,5000,.3);
+function tone(fr,at,dur,gain=.09,type='triangle'){
+  if(!AC) return; const o=AC.createOscillator(), g=AC.createGain(), t=AC.currentTime+at;
+  o.type=type; o.frequency.value=fr;
+  g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(gain,t+.015); g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g).connect(out()); o.start(t); o.stop(t+dur+.02);
+}
+const chime=()=>{ tone(784,0,.15); tone(1175,.12,.28); }; // kill reward: rising two-tone
+function boom(){ // grenade: long noise tail plus a falling sub thump
+  if(!AC) return;
+  noise(1.9,240,1.3); noise(.4,1600,.45);
+  const o=AC.createOscillator(), g=AC.createGain(), t=AC.currentTime;
+  o.type='sine'; o.frequency.setValueAtTime(120,t); o.frequency.exponentialRampToValueAtTime(30,t+.7);
+  g.gain.setValueAtTime(.8,t); g.gain.exponentialRampToValueAtTime(.001,t+1);
+  o.connect(g).connect(out()); o.start(t); o.stop(t+1.05);
+}
+// the bolt or pump cycle only plays if the same gun is still up and live: not after a swap, a reload or a death
+const cycleOk=w=>!S.reloading&&!S.dead&&!S.swapping&&S.running&&gun()===w;
+function shotSound(w){
+  if(kitShot(w)){
+    if(w.cyc) later(()=>{ if(!cycleOk(w)) return; if(!kitSound(w,'cycle',.5)){ click(); later(click,130); } },w.cyc[0]); // bolt or pump, in time with the 3D cycle
+    return;
+  }
+  for(const [d,f,g] of w.snd) noise(d,f,g);
+  if(w.mode==='pump'||w.scope) later(()=>{ if(!cycleOk(w)) return; click(); later(click,130); },w.scope?520:320); // pump or bolt cycle
+}
+
+/* ---------- 3D viewmodels (kit guns) ---------- */
+// Adapted from the owner's kit renderer (rr.js). Reads the kit's GLB layout only: nodes Body plus Bolt or Pump (and Magazine),
+// material names are hex colours, float32 positions and normals, uint16 indices. Model axes: +X forward (muzzle), +Y up, +Z right, metres.
+// Any failure (no WebGL, fetch or parse error, lost context) leaves VM.on false and the SVG art in #gun draws instead.
+const kitUrl=(id,f)=>`assets/guns/${id}/${f}`;
+const THUMB={}; // id -> data URL of the side profile, used by the loadout cards
+const VM={gl:null,ok:null,lost:false,prog:null,loc:{},models:new Map(),on:false,dirty:true,last:-1,prev:0,shotAt:-1e9,ads:0,mx:0,my:0,flash:false};
+const VM_AT=[.214,-.184,.345];     // gun origin from the eye: right, down, ahead (the kit's first-person pose)
+const VM_SIZE=1.1, VM_COVER=.44;   // screen scale in units of the viewport height; most of the height the gun may cover
+const VM_NEAR=.02, VM_FAR=3;
+const M4={
+  id:()=>new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]),
+  mul(a,b){ const o=new Float32Array(16); for(let c=0;c<4;c++) for(let r=0;r<4;r++){ let s=0; for(let k=0;k<4;k++) s+=a[k*4+r]*b[c*4+k]; o[c*4+r]=s; } return o; },
+  t(x,y,z){ const m=M4.id(); m[12]=x; m[13]=y; m[14]=z; return m; },
+  rx(a){ const c=Math.cos(a), s=Math.sin(a), m=M4.id(); m[5]=c; m[6]=s; m[9]=-s; m[10]=c; return m; },
+  ry(a){ const c=Math.cos(a), s=Math.sin(a), m=M4.id(); m[0]=c; m[2]=-s; m[8]=s; m[10]=c; return m; },
+  rz(a){ const c=Math.cos(a), s=Math.sin(a), m=M4.id(); m[0]=c; m[1]=s; m[4]=-s; m[5]=c; return m; },
+  app(m,x,y,z){ return [m[0]*x+m[4]*y+m[8]*z+m[12], m[1]*x+m[5]*y+m[9]*z+m[13], m[2]*x+m[6]*y+m[10]*z+m[14]]; }
+};
+const mmul=(...ms)=>ms.reduce((a,b)=>M4.mul(a,b));
+// in place, for the per frame pose (no allocation): m = m * T(x,y,z), m = m * R(a). rot(m,0,1) is rz, (1,2) rx, (2,0) ry
+const M4i={
+  t(m,x,y,z){ for(let r=0;r<4;r++) m[12+r]+=m[r]*x+m[4+r]*y+m[8+r]*z; },
+  rot(m,i,j,a){ const c=Math.cos(a), s=Math.sin(a); i*=4; j*=4; for(let r=0;r<4;r++){ const p=m[i+r], q=m[j+r]; m[i+r]=p*c+q*s; m[j+r]=q*c-p*s; } }
+};
+// gun axes to camera axes (camera looks down -Z): right = gun Z, up = gun Y, back = -gun X
+const VM_BASE=new Float32Array([0,0,-1,0, 0,1,0,0, 1,0,0,0, 0,0,0,1]);
+const VM_V0=mmul(M4.t(VM_AT[0],VM_AT[1],-VM_AT[2]), VM_BASE); // the fixed part of the view matrix
+const VM_V=new Float32Array(16), VM_OFFS={Bolt:[0,0,0],Pump:[0,0,0],Magazine:[0,0,0]}, ZERO3=[0,0,0]; // per frame scratch
+const ss=(a,b,x)=>{ const t=clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
+
+function parseGLB(buf){
+  const dv=new DataView(buf);
+  if(dv.getUint32(0,true)!==0x46546C67) throw Error('not a GLB');
+  const jl=dv.getUint32(12,true), doc=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl))), bin=20+jl+8;
+  const acc=id=>{
+    const a=doc.accessors[id], v=doc.bufferViews[a.bufferView], off=bin+(v.byteOffset||0)+(a.byteOffset||0);
+    const n=a.count*({VEC3:3,VEC2:2,VEC4:4}[a.type]||1);
+    if(a.componentType===5126) return new Float32Array(buf.slice(off,off+n*4));
+    if(a.componentType===5123) return new Uint16Array(buf.slice(off,off+n*2));
+    if(a.componentType===5125) return Uint16Array.from(new Uint32Array(buf.slice(off,off+n*4)));
+    throw Error('accessor type');
+  };
+  const rgb=mat=>{
+    const h=/^#?([0-9a-f]{6})/i.exec(mat?.name||'');
+    if(h) return h[1].match(/../g).map(s=>parseInt(s,16)/255);
+    const f=mat?.pbrMetallicRoughness?.baseColorFactor; return f?f.slice(0,3):[.5,.55,.6];
+  };
+  const parts=[], pts=[], min=[1e9,1e9,1e9], max=[-1e9,-1e9,-1e9], tip=[];
+  for(const node of doc.nodes){
+    if(node.mesh==null) continue;
+    const T=node.translation||[0,0,0], verts=[], idx=[];
+    for(const pr of doc.meshes[node.mesh].primitives){
+      const pos=acc(pr.attributes.POSITION), nor=acc(pr.attributes.NORMAL), col=rgb(doc.materials?.[pr.material]), base=verts.length/9;
+      for(let i=0;i<pos.length;i+=3){
+        const x=pos[i]+T[0], y=pos[i+1]+T[1], z=pos[i+2]+T[2];
+        verts.push(x,y,z,nor[i],nor[i+1],nor[i+2],col[0],col[1],col[2]);
+        min[0]=Math.min(min[0],x); min[1]=Math.min(min[1],y); min[2]=Math.min(min[2],z);
+        max[0]=Math.max(max[0],x); max[1]=Math.max(max[1],y); max[2]=Math.max(max[2],z);
+        if(i%9===0) pts.push(x,y,z); // every third vertex, for the screen fit
+        if(node.name==='Body') tip.push(x,y,z);
+      }
+      for(const j of acc(pr.indices)) idx.push(base+j);
+    }
+    if(verts.length/9>65535) throw Error('mesh too big');
+    parts.push({name:node.name, v:new Float32Array(verts), i:new Uint16Array(idx)});
+  }
+  if(!parts.length) throw Error('empty');
+  let mz=[max[0],0,0], n=0, sy=0, sz=0; // muzzle: centre of the Body's front face
+  for(let i=0;i<tip.length;i+=3) if(tip[i]>max[0]-.008){ sy+=tip[i+1]; sz+=tip[i+2]; n++; }
+  if(n) mz=[max[0],sy/n,sz/n];
+  return {parts, pts:new Float32Array(pts), min, max, mz};
+}
+
+function vmProgram(){
+  const gl=VM.gl, p=gl.createProgram();
+  const sh=(type,src)=>{ const s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s); if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s)); gl.attachShader(p,s); };
+  sh(gl.VERTEX_SHADER,`
+attribute vec3 p,n,c;
+uniform mat4 M,P; uniform vec3 off; uniform vec2 fx;
+varying vec3 col;
+void main(){
+  vec4 q=M*vec4(p+off,1.);
+  gl_Position=P*q;
+  vec3 N=normalize((M*vec4(n,0.)).xyz);
+  vec3 V=fx.y>.5?vec3(0.,0.,1.):normalize(-q.xyz);
+  vec3 L=normalize(vec3(-.45,.8,.55));
+  float lit=.44+.86*max(dot(N,L),0.)+.2*N.y;
+  float edge=pow(1.-abs(dot(N,V)),3.);
+  float spec=pow(max(dot(N,normalize(L+V)),0.),18.);
+  vec3 o=c*lit+vec3(.08,.36,.46)*edge+spec*.38;
+  if(c.g>.88&&c.b>.85) o=c;
+  o+=vec3(.55,.9,1.)*fx.x*clamp(p.x+.1,0.,1.)*.6;
+  col=o;
+}`);
+  sh(gl.FRAGMENT_SHADER,'precision mediump float; varying vec3 col; void main(){ gl_FragColor=vec4(col,1.); }');
+  gl.linkProgram(p); if(!gl.getProgramParameter(p,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p));
+  VM.prog=p; VM.loc={};
+  for(const k of ['M','P','off','fx']) VM.loc[k]=gl.getUniformLocation(p,k);
+  for(const k of ['p','n','c']) VM.loc[k]=gl.getAttribLocation(p,k);
+  gl.useProgram(p); gl.enable(gl.DEPTH_TEST); gl.clearColor(0,0,0,0);
+}
+// lazily creates the context on first need (loadout or Deploy). false means "use the SVG art"
+function vmInit(){
+  if(VM.ok!==null) return VM.ok;
+  try{
+    const cv=$('vm'), o={alpha:true,antialias:true,premultipliedAlpha:true};
+    const gl=cv.getContext('webgl',o)||cv.getContext('experimental-webgl',o);
+    if(!gl) throw Error('no WebGL');
+    VM.gl=gl; vmProgram(); VM.ok=true;
+    cv.addEventListener('webglcontextlost',e=>{ e.preventDefault(); VM.lost=true; VM.prog=null; for(const m of VM.models.values()) m.gpu=null; vmSync(); });
+    cv.addEventListener('webglcontextrestored',()=>{
+      try{ vmProgram(); VM.lost=false; }catch(e){ VM.ok=false; }
+      for(const [id,m] of VM.models) if(m.state==='ready') vmThumb(id); // only thumbnails still missing; buffers re-upload on demand in vmGpu()
+      vmSync();
+    });
+  }catch(e){ VM.ok=false; console.warn('3D viewmodel off:',e.message); }
+  return VM.ok;
+}
+// fetch and parse one model once; the promise is cached with it
+function vmLoad(id){
+  let m=VM.models.get(id); if(m) return m.p;
+  m={state:'loading',gpu:null}; VM.models.set(id,m);
+  m.p=fetch(kitUrl(id,'model.glb')).then(r=>{ if(!r.ok) throw Error('HTTP '+r.status); return r.arrayBuffer(); })
+    .then(buf=>{ Object.assign(m,parseGLB(buf)); m.state='ready'; m.fit=null; vmThumb(id); vmSync(); })
+    .catch(e=>{ m.state='fail'; console.warn('model '+id+':',e.message); if(VM.models.get(id)===m) VM.models.delete(id); }); // the next loadout, Deploy or match start tries again
+  return m.p;
+}
+// GPU buffers per part, made on first draw and again after a context restore
+function vmGpu(m){
+  if(m.gpu) return true;
+  if(!VM.ok||VM.lost||!VM.prog||m.state!=='ready') return false;
+  try{
+    const gl=VM.gl, buf=(t,a)=>{ const b=gl.createBuffer(); gl.bindBuffer(t,b); gl.bufferData(t,a,gl.STATIC_DRAW); return b; };
+    m.gpu=m.parts.map(pt=>({name:pt.name, v:buf(gl.ARRAY_BUFFER,pt.v), i:buf(gl.ELEMENT_ARRAY_BUFFER,pt.i), count:pt.i.length}));
+    return true;
+  }catch(e){ m.gpu=null; return false; }
+}
+// show the 3D gun when the active weapon is a kit gun with a ready model, otherwise the SVG
+function vmSync(){
+  const w=S.guns&&S.running?gun():null, m=w&&w.kit&&VM.ok&&!VM.lost?VM.models.get(w.id):null;
+  const on=!!(m&&m.state==='ready'&&vmGpu(m));
+  VM.on=on; VM.dirty=true;
+  $('vm').classList.toggle('on',on); $('gun').classList.toggle('k3',on);
+  if(!on){ $('flash3').style.opacity='0'; VM.flash=false; }
+}
+// tracer start point: the 3D muzzle, or the SVG flash
+function muzzleXY(){
+  if(VM.on) return [VM.mx,VM.my];
+  const r=$('flash').getBoundingClientRect(); return [r.left+r.width*.62, r.top+r.height*.6];
+}
+// screen fit per model and viewport: the vanishing point sits just left of the crosshair, so the barrel points at it,
+// and the gun is pushed down if its top would cover more than VM_COVER of the height
+function vmFit(m,W,H){
+  const key=W+'x'+H; if(m.fit&&m.fit.key===key) return m.fit;
+  const ox=W/2-.02*H; let oy=.48*H, top=1e9;
+  for(let i=0;i<m.pts.length;i+=3){
+    const d=m.pts[i]+VM_AT[2]; if(d<.08) continue;
+    top=Math.min(top, oy-VM_SIZE*H*(m.pts[i+1]+VM_AT[1])/d);
+  }
+  if(top<(1-VM_COVER)*H) oy+=(1-VM_COVER)*H-top;
+  return m.fit={key,ox,oy,P:vmPersp(W,H,ox,oy)}; // the projection only changes with the fit, so it is cached with it
+}
+function vmPersp(W,H,ox,oy){
+  const ax=2*VM_SIZE*H/W, ay=2*VM_SIZE, bx=2*ox/W-1, by=1-2*oy/H, n=VM_NEAR, f=VM_FAR;
+  return new Float32Array([ax,0,0,0, 0,ay,0,0, -bx,-by,-(f+n)/(f-n),-1, 0,0,-2*f*n/(f-n),0]);
+}
+function vmParts(gl,m,offs){
+  const L=VM.loc;
+  for(const g of m.gpu){
+    const o=offs[g.name]||ZERO3; gl.uniform3f(L.off,o[0],o[1],o[2]);
+    gl.bindBuffer(gl.ARRAY_BUFFER,g.v); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,g.i);
+    gl.enableVertexAttribArray(L.p); gl.vertexAttribPointer(L.p,3,gl.FLOAT,false,36,0);
+    gl.enableVertexAttribArray(L.n); gl.vertexAttribPointer(L.n,3,gl.FLOAT,false,36,12);
+    gl.enableVertexAttribArray(L.c); gl.vertexAttribPointer(L.c,3,gl.FLOAT,false,36,24);
+    gl.drawElements(gl.TRIANGLES,g.count,gl.UNSIGNED_SHORT,0);
+  }
+}
+// one frame of the in-hand gun. Renders every frame while something moves, otherwise about 30 fps for the idle sway
+function vmDraw(now){
+  if(!VM.on||VM.lost) return;
+  const w=gun(), m=VM.models.get(w.id); if(!m||!m.gpu) return;
+  const dt=Math.min(100,now-(VM.prev||now)); VM.prev=now;
+  VM.ads=clamp(VM.ads+(S.aiming?1:-1)*dt/120,0,1); // scoped: the gun drops out of view
+  const t=now-VM.shotAt, kd=Math.max(70,w.kd*1500), kick=t<kd?(1-t/kd)**2:0;
+  const re=S.reloading?Math.max(0,now-S.reloadAt):-1, RL=w.reload; // ms into the reload, -1 when not reloading
+  const se=now-S.swapAt, swapDip=se<200?ss(0,1,se/200):se<400?1-ss(0,1,(se-200)/200):0;
+  const cyc=w.cyc, busy=kick>0||t<(cyc?cyc[0]+cyc[1]:120)||re>=0||se<420||(VM.ads>0&&VM.ads<1);
+  if(!busy&&!VM.dirty&&now-VM.last<33) return;
+  VM.last=now; VM.dirty=false;
+  const gl=VM.gl, cv=$('vm'), W=innerWidth, H=innerHeight;
+  const r=Math.min(devicePixelRatio||1,1.5,2400/W), cw=Math.round(W*r), ch=Math.round(H*r);
+  if(cv.width!==cw||cv.height!==ch){ cv.width=cw; cv.height=ch; }
+  // pose in gun axes, pivoting near the grip. Reload: tilt in over 260 ms, hold, tilt back over the last 320 ms
+  const heavy=!!w.heavy, a=heavy?2.4:1, fq=heavy?.75:1;
+  const swY=.010*a*Math.sin(now*.0017*fq), swP=.007*a*Math.sin(now*.0023*fq+1), swR=.012*a*Math.sin(now*.0011*fq);
+  const dip=Math.max(swapDip,VM.ads), dr=re<0?0:ss(0,260,re)*(1-ss(RL-320,RL,re)), k=kick*w.kick;
+  const PY=-.06; // pivot (0, PY, 0)
+  // V = VM_V0 * T(kick, dips) * T(pivot) * Rz * Rx * Ry * T(-pivot), built in place in the VM_V scratch matrix
+  const V=VM_V; V.set(VM_V0);
+  M4i.t(V,-.035*k, -.05*dr-.32*dip+.004*a*Math.sin(now*.0029*fq), .03*dr);
+  M4i.t(V,0,PY,0); M4i.rot(V,0,1,.06*k-.22*dr-.55*dip+swP); M4i.rot(V,1,2,-.5*dr+swR); M4i.rot(V,2,0,swY); M4i.t(V,0,-PY,0);
+  const fit=vmFit(m,W,H), ox=fit.ox, oy=fit.oy;
+  // moving parts: the bolt or pump cycles after a shot (manual actions in time with cycle.wav), blows back on autos.
+  // Reload, in time with reload.wav (see kitReload): the Magazine drops out over 40 to 260 ms, goes back in
+  // RL_MAGIN ms before the reload lands, and the bolt racks RL_RACK ms before it lands
+  let act=cyc?(t>=cyc[0]&&t<cyc[0]+cyc[1]?Math.sin(Math.PI*(t-cyc[0])/cyc[1]):0):Math.max(0,1-t/70);
+  if(re>=0) act=Math.max(act,1-Math.min(1,Math.abs(re-(RL-RL_RACK))/150));
+  const mag=re<0?0:ss(40,260,re)*(1-ss(RL-RL_MAGIN[0],RL-RL_MAGIN[1],re));
+  const offs=VM_OFFS; offs.Bolt[0]=offs.Pump[0]=-.078*act; offs.Magazine[0]=.015*mag; offs.Magazine[1]=-.3*mag;
+  const flash=t<50;
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.viewport(0,0,cw,ch); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(VM.prog);
+  gl.uniformMatrix4fv(VM.loc.M,false,V); gl.uniformMatrix4fv(VM.loc.P,false,fit.P); gl.uniform2f(VM.loc.fx,flash?1:0,0);
+  vmParts(gl,m,offs);
+  // muzzle on screen: the flash div and the tracer start there
+  const z=m.mz, qx=V[0]*z[0]+V[4]*z[1]+V[8]*z[2]+V[12], qy=V[1]*z[0]+V[5]*z[1]+V[9]*z[2]+V[13], qz=V[2]*z[0]+V[6]*z[1]+V[10]*z[2]+V[14];
+  const d=Math.max(VM_NEAR,-qz);
+  VM.mx=ox+VM_SIZE*H*qx/d; VM.my=oy-VM_SIZE*H*qy/d;
+  const f=$('flash3'); f.style.transform=`translate(${VM.mx.toFixed(1)}px,${VM.my.toFixed(1)}px)`;
+  if(flash!==VM.flash){ VM.flash=flash; f.style.opacity=flash?'1':'0'; }
+}
+// side profile (muzzle left, like the SVG cards) rendered once into a framebuffer, read back and kept as a PNG data URL
+function vmThumb(id){
+  const m=VM.models.get(id);
+  if(THUMB[id]||!m||m.state!=='ready'||!vmGpu(m)) return;
+  const gl=VM.gl, TW=640, TH=256; let fb, tex, rb;
+  try{
+    fb=gl.createFramebuffer(); tex=gl.createTexture(); rb=gl.createRenderbuffer();
+    gl.bindTexture(gl.TEXTURE_2D,tex); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,TW,TH,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.bindRenderbuffer(gl.RENDERBUFFER,rb); gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,TW,TH);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,rb);
+    if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE) throw Error('framebuffer');
+    gl.viewport(0,0,TW,TH); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT); gl.useProgram(VM.prog);
+    const c=[0,1,2].map(i=>(m.min[i]+m.max[i])/2), u=Math.min(.92*TW/(m.max[0]-m.min[0]), .92*TH/(m.max[1]-m.min[1])); // pixels per metre
+    const Mi=mmul(M4.ry(Math.PI),M4.t(-c[0],-c[1],-c[2])); // seen from the gun's left side
+    const Po=new Float32Array([2*u/TW,0,0,0, 0,-2*u/TH,0,0, 0,0,-2,0, 0,0,0,1]); // y flipped so readPixels rows come out top first
+    gl.uniformMatrix4fv(VM.loc.M,false,Mi); gl.uniformMatrix4fv(VM.loc.P,false,Po); gl.uniform2f(VM.loc.fx,0,1);
+    vmParts(gl,m,{});
+    const px=new Uint8ClampedArray(TW*TH*4); gl.readPixels(0,0,TW,TH,gl.RGBA,gl.UNSIGNED_BYTE,px);
+    const big=document.createElement('canvas'); big.width=TW; big.height=TH; big.getContext('2d').putImageData(new ImageData(px,TW,TH),0,0);
+    const sm=document.createElement('canvas'); sm.width=TW/2; sm.height=TH/2;
+    const g2=sm.getContext('2d'); g2.imageSmoothingQuality='high'; g2.drawImage(big,0,0,TW/2,TH/2); // 2x supersampled
+    THUMB[id]=sm.toDataURL('image/png');
+  }catch(e){ console.warn('thumbnail '+id+':',e.message); }
+  finally{
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+    if(fb) gl.deleteFramebuffer(fb); if(tex) gl.deleteTexture(tex); if(rb) gl.deleteRenderbuffer(rb);
+    VM.dirty=true;
+  }
+  const svg=$('grid').querySelector(`.wc[data-id="${id}"] svg`); // swap the card's SVG for the render
+  if(svg&&THUMB[id]){ const img=new Image(); img.className='th'; img.alt=''; img.src=THUMB[id]; svg.replaceWith(img); }
+}
 
 /* ---------- loop ---------- */
-function resize(){ const r=devicePixelRatio||1; fx.width=innerWidth*r; fx.height=innerHeight*r; ctx.setTransform(r,0,0,r,0,0); }
+function resize(){ const r=devicePixelRatio||1; fx.width=innerWidth*r; fx.height=innerHeight*r; ctx.setTransform(r,0,0,r,0,0); VM.dirty=true; }
 addEventListener('resize',resize); resize();
 
 function loop(now){
@@ -369,14 +1282,21 @@ function loop(now){
   // clock
   const left=Math.max(0,CFG.matchSecs-(now-S.t0)/1000);
   $('clock').textContent=`${left/60|0}:${String(left%60|0).padStart(2,'0')}`;
-  if(left<=0){ if(mode==='host'||mode==='solo'){ const won=S.kills>S.deaths; send({t:'end',youWon:!won&&S.kills!==S.deaths}); end(won); } }
-  // auto fire
-  if(S.firing && now-S.lastShot>60000/CFG.rpm) shoot(now);
+  if(left<=0){
+    if(mode==='host'||mode==='solo'){ const won=S.kills>S.deaths; send({t:'end',youWon:!won&&S.kills!==S.deaths}); end(won); }
+    else if(now-S.t0>CFG.matchSecs*1000+3000) end(S.kills>S.deaths); // joiner: no 'end' from the host 3 s after its own clock ran out
+  }
+  // weapon timing: bursts and held full auto
+  if(S.running && !S.dead && !S.swapping && !S.reloading){
+    if(S.burstLeft>0){ if(now>=S.burstNext) burstStep(now); }
+    else if(gun().mode==='auto' && S.firing && now>=S.nextShot) shoot(now,true);
+  }
+  vmDraw(now); // before the tracer, which starts at the muzzle it places
   // aim lock
-  $('xh').classList.toggle('lock',!!target());
+  const t=target();
+  $('xh').classList.toggle('lock',!!t);
   // draw fx
   ctx.clearRect(0,0,innerWidth,innerHeight);
-  const t=target();
   if(t){ // corner brackets on locked target
     ctx.strokeStyle='rgba(255,59,78,.85)'; ctx.lineWidth=3; const L=Math.min(28,t.w*.2);
     for(const [x,y,sx,sy] of [[t.x,t.y,1,1],[t.x+t.w,t.y,-1,1],[t.x,t.y+t.h,1,-1],[t.x+t.w,t.y+t.h,-1,-1]]){
@@ -384,16 +1304,35 @@ function loop(now){
     }
   }
   S.tracers=S.tracers.filter(r=>now-r.t<80);
-  for(const r of S.tracers){ // tracer from gun muzzle to centre
-    const a=1-(now-r.t)/80; ctx.strokeStyle=`rgba(160,245,255,${a})`; ctx.lineWidth=3;
-    const mz=$('flash').getBoundingClientRect(); ctx.beginPath(); ctx.moveTo(mz.left+mz.width*.62,mz.top+mz.height*.6); ctx.lineTo(r.x,r.y); ctx.stroke();
+  if(S.tracers.length){ // tracer from gun muzzle to the aim point
+    const [mx,my]=muzzleXY();
+    ctx.lineWidth=S.tracers.length>2?1.5:3;
+    for(const r of S.tracers){
+      const a=1-(now-r.t)/80; ctx.strokeStyle=`rgba(160,245,255,${a})`;
+      ctx.beginPath(); ctx.moveTo(mx,my); ctx.lineTo(r.x,r.y); ctx.stroke();
+    }
   }
+  S.sparks=S.sparks.filter(p=>now-p.t<200);
+  for(const p of S.sparks){ // shotgun pellet impacts
+    const a=1-(now-p.t)/200; ctx.fillStyle=p.hit?`rgba(255,90,100,${a})`:`rgba(200,250,255,${a})`;
+    ctx.beginPath(); ctx.arc(p.x,p.y,p.hit?5:3,0,Math.PI*2); ctx.fill();
+  }
+  // grenades: explode the ones whose fuse ran out, draw the rest
+  if(S.live.length){
+    const done=S.live.filter(g=>now-g.t>=NADE.flight+NADE.fuse);
+    S.live=S.live.filter(g=>now-g.t<NADE.flight+NADE.fuse);
+    for(const g of done){ explode(now); if(!S.running) return; }
+    for(const g of S.live) drawNade(g,now);
+  }
+  drawBlasts(now);
+  const se=now-S.shakeT;
+  if(se<450) shake(16*(1-se/450)); else if(S.shaking) shake(0);
   S.floats=S.floats.filter(f=>now-f.t<800);
   ctx.textAlign='center'; ctx.font='700 30px "Chakra Petch",sans-serif';
   for(const f of S.floats){
     const k=(now-f.t)/800; ctx.globalAlpha=1-k*k;
-    ctx.fillStyle=f.head?'#ffd23f':'#ffffff'; ctx.strokeStyle='rgba(0,0,0,.6)'; ctx.lineWidth=4;
-    const y=f.y-k*60, size=f.head?38:30; ctx.font=`700 ${size}px "Chakra Petch",sans-serif`;
+    ctx.fillStyle=f.nade?'#ff9a3c':f.head?'#ffd23f':'#ffffff'; ctx.strokeStyle='rgba(0,0,0,.6)'; ctx.lineWidth=4;
+    const y=f.y-k*60, size=f.nade?40:f.head?38:30; ctx.font=`700 ${size}px "Chakra Petch",sans-serif`;
     ctx.strokeText(f.v,f.x+k*20,y); ctx.fillText(f.v,f.x+k*20,y);
   }
   ctx.globalAlpha=1;
@@ -401,14 +1340,35 @@ function loop(now){
 requestAnimationFrame(loop);
 
 /* ---------- input ---------- */
-for(const id of ['fire']){
-  const b=$(id);
-  b.addEventListener('pointerdown',e=>{ e.preventDefault(); audio(); S.firing=true; b.classList.add('down'); shoot(performance.now()); });
-  for(const ev of ['pointerup','pointercancel','pointerleave']) b.addEventListener(ev,()=>{ S.firing=false; b.classList.remove('down'); });
+$('gunArt').setAttribute('transform',`matrix(${GM.join(' ')})`);
+buildGrid();
+{
+  const b=$('fire');
+  // every in-match control ignores input while the rotate overlay is up
+  b.addEventListener('pointerdown',e=>{ e.preventDefault(); if(blocked()) return; b.classList.add('down'); triggerDown(); });
+  for(const ev of ['pointerup','pointerleave']) b.addEventListener(ev,()=>{ b.classList.remove('down'); triggerUp(!blocked()); });
+  b.addEventListener('pointercancel',()=>{ b.classList.remove('down'); triggerUp(false); });
 }
-$('rel').addEventListener('pointerdown',e=>{ e.preventDefault(); reload(); });
-$('pause').addEventListener('click',()=>{ if(mode!=='solo') send({t:'end',youWon:true}); end(false); });
-$('bHost').onclick=host; $('bJoin').onclick=join; $('bSolo').onclick=solo;
+$('rel').addEventListener('pointerdown',e=>{ e.preventDefault(); if(!blocked()) reload(); });
+$('swap').addEventListener('pointerdown',e=>{ e.preventDefault(); if(!blocked()) swapWeapon(); });
+$('nade').addEventListener('pointerdown',e=>{ e.preventDefault(); if(!blocked()) throwNade(); });
+addEventListener('keydown',e=>{ // desktop testing: Space fires, R reloads, Q swaps, G throws a grenade
+  if(!S.running||e.repeat||blocked()) return;
+  if(e.code==='Space'){ e.preventDefault(); triggerDown(); }
+  else if(e.code==='KeyR') reload();
+  else if(e.code==='KeyQ') swapWeapon();
+  else if(e.code==='KeyG') throwNade();
+});
+addEventListener('keyup',e=>{ if(S.running&&e.code==='Space') triggerUp(!blocked()); });
+$('pause').addEventListener('click',()=>{ if(blocked()) return; if(mode!=='solo') send({t:'end',youWon:true}); end(false); });
+$('bHost').onclick=()=>{ wantLandscape(); openLoadout('host'); };
+$('bJoin').onclick=()=>{ if(joinCode().length!==4) return msg('Enter the 4-letter code'); wantLandscape(); openLoadout('join'); };
+$('bSolo').onclick=()=>{ wantLandscape(); openLoadout('solo'); };
+$('bLoadout').onclick=()=>openLoadout('edit');
+$('slotP').onclick=()=>{ loSlot=0; loFocus=loadout.p; renderLoadout(); };
+$('slotS').onclick=()=>{ loSlot=1; loFocus=loadout.s; renderLoadout(); };
+$('loGo').onclick=()=>{ if(pending&&pending!=='edit') wantLandscape(); deploy(); };
+$('loBack').onclick=()=>{ pending=null; closeLoadout(); };
 $('bCancel').onclick=toMenu; $('bAgain').onclick=toMenu;
 addEventListener('contextmenu',e=>e.preventDefault());
 </script>
